@@ -1,13 +1,12 @@
 import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Menu, X, Phone } from 'lucide-react';
+import { Menu, X, User, Heart } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 const navItems = [
-  { label: 'Home', href: '/' },
-  { label: 'Rooms', href: '/rooms' },
-  { label: 'Gallery', href: '/gallery' },
+  { label: 'Properties', href: '/properties' },
+  { label: 'Destinations', href: '/destinations' },
   { label: 'About', href: '/about' },
   { label: 'Contact', href: '/contact' },
 ];
@@ -38,10 +37,10 @@ export const Header = () => {
         {/* Logo */}
         <Link to="/" className="flex items-center gap-2">
           <span className={cn(
-            'font-serif text-2xl md:text-3xl font-semibold tracking-tight transition-colors duration-300',
+            'font-serif text-xl md:text-2xl font-semibold tracking-tight transition-colors duration-300',
             isScrolled ? 'text-foreground' : 'text-primary-foreground'
           )}>
-            Bapu's Villa
+            Bapu's Booking
           </span>
         </Link>
 
@@ -63,23 +62,33 @@ export const Header = () => {
         </nav>
 
         {/* CTA Buttons */}
-        <div className="hidden lg:flex items-center gap-4">
-          <a
-            href="tel:+919876543210"
+        <div className="hidden lg:flex items-center gap-3">
+          <Button
+            variant="ghost"
+            size="icon"
             className={cn(
-              'flex items-center gap-2 text-sm font-medium transition-colors duration-300',
-              isScrolled ? 'text-muted-foreground hover:text-foreground' : 'text-primary-foreground/80 hover:text-primary-foreground'
+              'rounded-full',
+              isScrolled ? 'text-foreground hover:bg-muted' : 'text-primary-foreground hover:bg-primary-foreground/10'
             )}
           >
-            <Phone className="w-4 h-4" />
-            +91 98765 43210
-          </a>
+            <Heart className="w-5 h-5" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className={cn(
+              'rounded-full',
+              isScrolled ? 'text-foreground hover:bg-muted' : 'text-primary-foreground hover:bg-primary-foreground/10'
+            )}
+          >
+            <User className="w-5 h-5" />
+          </Button>
           <Button
             variant={isScrolled ? 'default' : 'hero'}
             size="lg"
             asChild
           >
-            <Link to="/booking">Book Now</Link>
+            <Link to="/properties">List Property</Link>
           </Button>
         </div>
 
@@ -116,10 +125,15 @@ export const Header = () => {
               {item.label}
             </Link>
           ))}
-          <div className="pt-4 border-t border-border">
-            <Button variant="default" size="lg" className="w-full" asChild>
-              <Link to="/booking" onClick={() => setIsMobileMenuOpen(false)}>
-                Book Now
+          <div className="pt-4 border-t border-border flex gap-3">
+            <Button variant="outline" size="lg" className="flex-1" asChild>
+              <Link to="/login" onClick={() => setIsMobileMenuOpen(false)}>
+                Sign In
+              </Link>
+            </Button>
+            <Button variant="default" size="lg" className="flex-1" asChild>
+              <Link to="/properties" onClick={() => setIsMobileMenuOpen(false)}>
+                List Property
               </Link>
             </Button>
           </div>

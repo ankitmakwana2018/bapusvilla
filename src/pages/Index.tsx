@@ -1,8 +1,10 @@
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
-import { HeroSection } from '@/components/home/HeroSection';
-import { RoomsPreview } from '@/components/home/RoomsPreview';
-import { FeaturesSection } from '@/components/home/FeaturesSection';
+import { SearchHero } from '@/components/home/SearchHero';
+import { PropertyTypes } from '@/components/home/PropertyTypes';
+import { FeaturedProperties } from '@/components/home/FeaturedProperties';
+import { PopularDestinations } from '@/components/home/PopularDestinations';
+import { WhyChooseUs } from '@/components/home/WhyChooseUs';
 import { TestimonialsSection } from '@/components/home/TestimonialsSection';
 import { CTASection } from '@/components/home/CTASection';
 
@@ -11,9 +13,11 @@ const Index = () => {
     <div className="min-h-screen bg-background">
       <Header />
       <main>
-        <HeroSection />
-        <RoomsPreview />
-        <FeaturesSection />
+        <SearchHero />
+        <PropertyTypes />
+        <FeaturedProperties />
+        <PopularDestinations />
+        <WhyChooseUs />
         <TestimonialsSection />
         <CTASection />
       </main>
