@@ -80,15 +80,16 @@ export const Header = () => {
               'rounded-full',
               isScrolled ? 'text-foreground hover:bg-muted' : 'text-primary-foreground hover:bg-primary-foreground/10'
             )}
+            asChild
           >
-            <User className="w-5 h-5" />
+            <Link to="/auth"><User className="w-5 h-5" /></Link>
           </Button>
           <Button
             variant={isScrolled ? 'default' : 'hero'}
             size="lg"
             asChild
           >
-            <Link to="/properties">List Property</Link>
+            <Link to="/auth?type=owner">List Property</Link>
           </Button>
         </div>
 
@@ -127,12 +128,12 @@ export const Header = () => {
           ))}
           <div className="pt-4 border-t border-border flex gap-3">
             <Button variant="outline" size="lg" className="flex-1" asChild>
-              <Link to="/login" onClick={() => setIsMobileMenuOpen(false)}>
+              <Link to="/auth" onClick={() => setIsMobileMenuOpen(false)}>
                 Sign In
               </Link>
             </Button>
             <Button variant="default" size="lg" className="flex-1" asChild>
-              <Link to="/properties" onClick={() => setIsMobileMenuOpen(false)}>
+              <Link to="/auth?type=owner" onClick={() => setIsMobileMenuOpen(false)}>
                 List Property
               </Link>
             </Button>
