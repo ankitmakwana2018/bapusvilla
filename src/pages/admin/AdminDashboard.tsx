@@ -23,15 +23,6 @@ interface DashboardStats {
   totalRevenue: number;
 }
 
-interface RecentBooking {
-  id: string;
-  guest_name: string;
-  property_name: string;
-  check_in: string;
-  status: string;
-  total_amount: number;
-}
-
 export default function AdminDashboard() {
   const { user, isAdmin } = useAuth();
   const [stats, setStats] = useState<DashboardStats>({
@@ -40,7 +31,6 @@ export default function AdminDashboard() {
     pendingBookings: 0,
     totalRevenue: 0
   });
-  const [recentBookings, setRecentBookings] = useState<RecentBooking[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -55,48 +45,13 @@ export default function AdminDashboard() {
         }
         const { count: propertiesCount } = await propertiesQuery;
 
-        // Fetch bookings stats
-        let bookingsQuery = supabase.from('bookings').select('id, status, total_amount', { count: 'exact' });
-        if (!isAdmin) {
-          bookingsQuery = bookingsQuery.eq('property_id', user.id);
-        }
-        const { data: bookingsData, count: bookingsCount } = await bookingsQuery;
-
-        const pendingCount = bookingsData?.filter(b => b.status === 'pending').length || 0;
-        const totalRevenue = bookingsData?.reduce((sum, b) => sum + (b.total_amount || 0), 0) || 0;
-
+        // For now, set placeholder stats since bookings table doesn't exist yet
         setStats({
           totalProperties: propertiesCount || 0,
-          totalBookings: bookingsCount || 0,
-          pendingBookings: pendingCount,
-          totalRevenue
+          totalBookings: 0,
+          pendingBookings: 0,
+          totalRevenue: 0
         });
-
-        // Fetch recent bookings with property info
-        let recentQuery = supabase
-          .from('bookings')
-          .select(`
-            id,
-            guest_name,
-            check_in,
-            status,
-            total_amount,
-            properties (name)
-          `)
-          .order('created_at', { ascending: false })
-          .limit(5);
-
-        const { data: recent } = await recentQuery;
-        
-        setRecentBookings(recent?.map(b => ({
-          id: b.id,
-          guest_name: b.guest_name,
-          property_name: (b.properties as any)?.name || 'Unknown',
-          check_in: b.check_in,
-          status: b.status,
-          total_amount: b.total_amount
-        })) || []);
-
       } catch (error) {
         console.error('Error fetching dashboard data:', error);
       } finally {
@@ -120,7 +75,7 @@ export default function AdminDashboard() {
       title: 'Total Bookings',
       value: stats.totalBookings,
       icon: Calendar,
-      trend: '+12% vs last month',
+      trend: 'Coming soon',
       trendUp: true,
       color: 'text-accent'
     },
@@ -128,7 +83,7 @@ export default function AdminDashboard() {
       title: 'Pending Bookings',
       value: stats.pendingBookings,
       icon: Users,
-      trend: 'Requires attention',
+      trend: 'Coming soon',
       trendUp: false,
       color: 'text-orange-500'
     },
@@ -136,7 +91,7 @@ export default function AdminDashboard() {
       title: 'Total Revenue',
       value: `₹${stats.totalRevenue.toLocaleString()}`,
       icon: TrendingUp,
-      trend: '+18% vs last month',
+      trend: 'Coming soon',
       trendUp: true,
       color: 'text-green-600'
     }
@@ -189,7 +144,7 @@ export default function AdminDashboard() {
         ))}
       </div>
 
-      {/* Recent Bookings */}
+      {/* Recent Bookings Placeholder */}
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
           <div>
@@ -204,47 +159,17 @@ export default function AdminDashboard() {
           </Button>
         </CardHeader>
         <CardContent>
-          {recentBookings.length === 0 ? (
-            <div className="text-center py-8 text-muted-foreground">
-              No bookings yet. They will appear here once guests start booking.
-            </div>
-          ) : (
-            <div className="space-y-4">
-              {recentBookings.map((booking) => (
-                <div 
-                  key={booking.id}
-                  className="flex items-center justify-between p-4 rounded-lg bg-muted/50"
-                >
-                  <div className="flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                      <Users className="w-5 h-5 text-primary" />
-                    </div>
-                    <div>
-                      <p className="font-medium text-foreground">{booking.guest_name}</p>
-                      <p className="text-sm text-muted-foreground">{booking.property_name}</p>
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <Badge variant={
-                      booking.status === 'confirmed' ? 'default' :
-                      booking.status === 'pending' ? 'secondary' : 'destructive'
-                    }>
-                      {booking.status}
-                    </Badge>
-                    <p className="text-sm text-muted-foreground mt-1">
-                      ₹{booking.total_amount?.toLocaleString()}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+          <div className="text-center py-8 text-muted-foreground">
+            <Calendar className="w-12 h-12 mx-auto mb-4 opacity-50" />
+            <p>No bookings yet. They will appear here once guests start booking.</p>
+            <p className="text-sm mt-2">Booking functionality coming soon!</p>
+          </div>
         </CardContent>
       </Card>
 
       {/* Quick Actions */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <Card className="hover-lift cursor-pointer" onClick={() => {}}>
+        <Card className="hover-lift cursor-pointer">
           <CardContent className="pt-6">
             <Link to="/admin/properties" className="flex items-center gap-4">
               <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center">

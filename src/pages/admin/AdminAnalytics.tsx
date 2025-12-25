@@ -8,8 +8,6 @@ import {
   CartesianGrid, 
   Tooltip, 
   ResponsiveContainer,
-  LineChart,
-  Line,
   PieChart,
   Pie,
   Cell
@@ -19,28 +17,41 @@ import {
   TrendingDown,
   Hotel,
   Calendar,
-  Users,
-  IndianRupee
+  IndianRupee,
+  BarChart3
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 
 const COLORS = ['hsl(16, 65%, 55%)', 'hsl(160, 35%, 25%)', 'hsl(42, 75%, 55%)', 'hsl(40, 25%, 92%)'];
 
+// Placeholder data for charts
+const monthlyData = [
+  { month: 'Jan', revenue: 0 },
+  { month: 'Feb', revenue: 0 },
+  { month: 'Mar', revenue: 0 },
+  { month: 'Apr', revenue: 0 },
+  { month: 'May', revenue: 0 },
+  { month: 'Jun', revenue: 0 },
+  { month: 'Jul', revenue: 0 },
+  { month: 'Aug', revenue: 0 },
+  { month: 'Sep', revenue: 0 },
+  { month: 'Oct', revenue: 0 },
+  { month: 'Nov', revenue: 0 },
+  { month: 'Dec', revenue: 0 },
+];
+
+const statusData = [
+  { name: 'Pending', value: 0 },
+  { name: 'Confirmed', value: 0 },
+  { name: 'Completed', value: 0 },
+  { name: 'Cancelled', value: 0 },
+];
+
 export default function AdminAnalytics() {
   const { user, isAdmin } = useAuth();
   const [loading, setLoading] = useState(true);
-  const [stats, setStats] = useState({
-    totalRevenue: 0,
-    totalBookings: 0,
-    avgBookingValue: 0,
-    occupancyRate: 0,
-    revenueChange: 12.5,
-    bookingsChange: 8.3
-  });
-  const [monthlyRevenue, setMonthlyRevenue] = useState<any[]>([]);
-  const [bookingsByProperty, setBookingsByProperty] = useState<any[]>([]);
-  const [bookingsByStatus, setBookingsByStatus] = useState<any[]>([]);
+  const [propertyCount, setPropertyCount] = useState(0);
 
   useEffect(() => {
     fetchAnalytics();
@@ -50,79 +61,12 @@ export default function AdminAnalytics() {
     if (!user) return;
 
     try {
-      // Fetch bookings data
-      const { data: bookings } = await supabase
-        .from('bookings')
-        .select(`
-          id,
-          total_amount,
-          status,
-          created_at,
-          check_in,
-          check_out,
-          properties(name)
-        `);
-
-      if (bookings) {
-        // Calculate totals
-        const confirmedBookings = bookings.filter(b => 
-          b.status === 'confirmed' || b.status === 'completed'
-        );
-        const totalRevenue = confirmedBookings.reduce((sum, b) => sum + b.total_amount, 0);
-        const avgBookingValue = confirmedBookings.length > 0 
-          ? totalRevenue / confirmedBookings.length 
-          : 0;
-
-        setStats({
-          totalRevenue,
-          totalBookings: bookings.length,
-          avgBookingValue,
-          occupancyRate: 68, // Placeholder - would need room availability data
-          revenueChange: 12.5,
-          bookingsChange: 8.3
-        });
-
-        // Monthly revenue data
-        const monthlyData: { [key: string]: number } = {};
-        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-        months.forEach(m => monthlyData[m] = 0);
-        
-        confirmedBookings.forEach(booking => {
-          const month = new Date(booking.created_at).getMonth();
-          monthlyData[months[month]] += booking.total_amount;
-        });
-
-        setMonthlyRevenue(months.map(month => ({
-          month,
-          revenue: monthlyData[month]
-        })));
-
-        // Bookings by property
-        const propertyData: { [key: string]: number } = {};
-        bookings.forEach(booking => {
-          const propName = (booking.properties as any)?.name || 'Unknown';
-          propertyData[propName] = (propertyData[propName] || 0) + 1;
-        });
-        
-        setBookingsByProperty(
-          Object.entries(propertyData)
-            .map(([name, value]) => ({ name, value }))
-            .slice(0, 5)
-        );
-
-        // Bookings by status
-        const statusData: { [key: string]: number } = {};
-        bookings.forEach(booking => {
-          statusData[booking.status] = (statusData[booking.status] || 0) + 1;
-        });
-        
-        setBookingsByStatus(
-          Object.entries(statusData).map(([name, value]) => ({ 
-            name: name.charAt(0).toUpperCase() + name.slice(1), 
-            value 
-          }))
-        );
+      let query = supabase.from('properties').select('id', { count: 'exact' });
+      if (!isAdmin) {
+        query = query.eq('owner_id', user.id);
       }
+      const { count } = await query;
+      setPropertyCount(count || 0);
     } catch (error) {
       console.error('Error fetching analytics:', error);
     } finally {
@@ -133,29 +77,29 @@ export default function AdminAnalytics() {
   const statCards = [
     {
       title: 'Total Revenue',
-      value: `₹${stats.totalRevenue.toLocaleString()}`,
-      change: stats.revenueChange,
+      value: '₹0',
+      change: 0,
       icon: IndianRupee,
       positive: true
     },
     {
       title: 'Total Bookings',
-      value: stats.totalBookings,
-      change: stats.bookingsChange,
+      value: 0,
+      change: 0,
       icon: Calendar,
       positive: true
     },
     {
       title: 'Avg Booking Value',
-      value: `₹${Math.round(stats.avgBookingValue).toLocaleString()}`,
-      change: 5.2,
+      value: '₹0',
+      change: 0,
       icon: TrendingUp,
       positive: true
     },
     {
       title: 'Occupancy Rate',
-      value: `${stats.occupancyRate}%`,
-      change: -2.1,
+      value: '0%',
+      change: 0,
       icon: Hotel,
       positive: false
     }
@@ -185,15 +129,9 @@ export default function AdminAnalytics() {
               <div className="text-3xl font-serif font-semibold text-foreground">
                 {stat.value}
               </div>
-              <div className="flex items-center mt-2 text-xs">
-                {stat.positive ? (
-                  <TrendingUp className="w-3 h-3 text-green-600 mr-1" />
-                ) : (
-                  <TrendingDown className="w-3 h-3 text-red-500 mr-1" />
-                )}
-                <span className={stat.positive ? 'text-green-600' : 'text-red-500'}>
-                  {stat.positive ? '+' : ''}{stat.change}% vs last month
-                </span>
+              <div className="flex items-center mt-2 text-xs text-muted-foreground">
+                <BarChart3 className="w-3 h-3 mr-1" />
+                <span>Data available after bookings</span>
               </div>
             </CardContent>
           </Card>
@@ -211,7 +149,7 @@ export default function AdminAnalytics() {
           <CardContent>
             <div className="h-[300px]">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={monthlyRevenue}>
+                <BarChart data={monthlyData}>
                   <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
                   <XAxis dataKey="month" className="text-xs" />
                   <YAxis className="text-xs" />
@@ -237,72 +175,33 @@ export default function AdminAnalytics() {
             <CardDescription>Distribution of booking statuses</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="h-[300px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={bookingsByStatus}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={60}
-                    outerRadius={100}
-                    paddingAngle={5}
-                    dataKey="value"
-                  >
-                    {bookingsByStatus.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                    ))}
-                  </Pie>
-                  <Tooltip 
-                    contentStyle={{ 
-                      backgroundColor: 'hsl(var(--card))',
-                      border: '1px solid hsl(var(--border))',
-                      borderRadius: '8px'
-                    }}
-                  />
-                </PieChart>
-              </ResponsiveContainer>
-              <div className="flex justify-center gap-4 mt-4">
-                {bookingsByStatus.map((entry, index) => (
-                  <div key={entry.name} className="flex items-center gap-2">
-                    <div 
-                      className="w-3 h-3 rounded-full" 
-                      style={{ backgroundColor: COLORS[index % COLORS.length] }}
-                    />
-                    <span className="text-sm text-muted-foreground">
-                      {entry.name}: {entry.value}
-                    </span>
-                  </div>
-                ))}
-              </div>
+            <div className="h-[300px] flex flex-col items-center justify-center">
+              <Calendar className="w-16 h-16 text-muted-foreground opacity-50 mb-4" />
+              <p className="text-muted-foreground text-center">
+                Booking data will appear here once you start receiving reservations.
+              </p>
             </div>
           </CardContent>
         </Card>
       </div>
 
-      {/* Bookings by Property */}
+      {/* Property Stats */}
       <Card>
         <CardHeader>
-          <CardTitle className="font-serif">Bookings by Property</CardTitle>
-          <CardDescription>Top performing properties</CardDescription>
+          <CardTitle className="font-serif">Property Overview</CardTitle>
+          <CardDescription>Summary of your properties</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="h-[300px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={bookingsByProperty} layout="vertical">
-                <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                <XAxis type="number" />
-                <YAxis dataKey="name" type="category" width={150} className="text-xs" />
-                <Tooltip 
-                  contentStyle={{ 
-                    backgroundColor: 'hsl(var(--card))',
-                    border: '1px solid hsl(var(--border))',
-                    borderRadius: '8px'
-                  }}
-                />
-                <Bar dataKey="value" fill="hsl(160, 35%, 25%)" radius={[0, 4, 4, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
+          <div className="text-center py-8">
+            <div className="text-4xl font-serif font-bold text-primary mb-2">
+              {propertyCount}
+            </div>
+            <p className="text-muted-foreground">
+              {propertyCount === 1 ? 'Property' : 'Properties'} Listed
+            </p>
+            <p className="text-sm text-muted-foreground mt-4">
+              Add more properties to see detailed analytics and comparisons.
+            </p>
           </div>
         </CardContent>
       </Card>
