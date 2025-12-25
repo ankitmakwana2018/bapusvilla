@@ -15,12 +15,22 @@ import {
 import { Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
+import { format } from 'date-fns';
 
 interface DashboardStats {
   totalProperties: number;
   totalBookings: number;
   pendingBookings: number;
   totalRevenue: number;
+}
+
+interface RecentBooking {
+  id: string;
+  guest_name: string;
+  property_name: string;
+  check_in: string;
+  status: string;
+  total_amount: number;
 }
 
 export default function AdminDashboard() {
@@ -31,6 +41,7 @@ export default function AdminDashboard() {
     pendingBookings: 0,
     totalRevenue: 0
   });
+  const [recentBookings, setRecentBookings] = useState<RecentBooking[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -45,13 +56,48 @@ export default function AdminDashboard() {
         }
         const { count: propertiesCount } = await propertiesQuery;
 
-        // For now, set placeholder stats since bookings table doesn't exist yet
+        // Fetch bookings with property info
+        let bookingsQuery = supabase
+          .from('bookings')
+          .select(`
+            id,
+            guest_name,
+            check_in,
+            status,
+            total_amount,
+            properties!inner(name, owner_id)
+          `)
+          .order('created_at', { ascending: false });
+
+        if (!isAdmin) {
+          bookingsQuery = bookingsQuery.eq('properties.owner_id', user.id);
+        }
+
+        const { data: bookings } = await bookingsQuery;
+
+        const totalBookings = bookings?.length || 0;
+        const pendingBookings = bookings?.filter(b => b.status === 'pending').length || 0;
+        const totalRevenue = bookings
+          ?.filter(b => b.status === 'confirmed' || b.status === 'completed')
+          .reduce((sum, b) => sum + Number(b.total_amount), 0) || 0;
+
         setStats({
           totalProperties: propertiesCount || 0,
-          totalBookings: 0,
-          pendingBookings: 0,
-          totalRevenue: 0
+          totalBookings,
+          pendingBookings,
+          totalRevenue
         });
+
+        // Set recent bookings
+        const recent = (bookings || []).slice(0, 5).map(b => ({
+          id: b.id,
+          guest_name: b.guest_name,
+          property_name: (b.properties as any)?.name || 'Unknown',
+          check_in: b.check_in,
+          status: b.status,
+          total_amount: Number(b.total_amount)
+        }));
+        setRecentBookings(recent);
       } catch (error) {
         console.error('Error fetching dashboard data:', error);
       } finally {
@@ -61,6 +107,16 @@ export default function AdminDashboard() {
 
     fetchDashboardData();
   }, [user, isAdmin]);
+
+  const getStatusBadge = (status: string) => {
+    const variants: Record<string, 'default' | 'secondary' | 'destructive' | 'outline'> = {
+      pending: 'secondary',
+      confirmed: 'default',
+      completed: 'outline',
+      cancelled: 'destructive'
+    };
+    return <Badge variant={variants[status] || 'secondary'}>{status}</Badge>;
+  };
 
   const statCards = [
     {
@@ -75,24 +131,24 @@ export default function AdminDashboard() {
       title: 'Total Bookings',
       value: stats.totalBookings,
       icon: Calendar,
-      trend: 'Coming soon',
-      trendUp: true,
+      trend: stats.totalBookings > 0 ? 'Active' : 'No bookings yet',
+      trendUp: stats.totalBookings > 0,
       color: 'text-accent'
     },
     {
       title: 'Pending Bookings',
       value: stats.pendingBookings,
       icon: Users,
-      trend: 'Coming soon',
-      trendUp: false,
+      trend: stats.pendingBookings > 0 ? 'Needs attention' : 'All clear',
+      trendUp: stats.pendingBookings === 0,
       color: 'text-orange-500'
     },
     {
       title: 'Total Revenue',
       value: `₹${stats.totalRevenue.toLocaleString()}`,
       icon: TrendingUp,
-      trend: 'Coming soon',
-      trendUp: true,
+      trend: stats.totalRevenue > 0 ? 'Confirmed bookings' : 'No revenue yet',
+      trendUp: stats.totalRevenue > 0,
       color: 'text-green-600'
     }
   ];
@@ -144,7 +200,7 @@ export default function AdminDashboard() {
         ))}
       </div>
 
-      {/* Recent Bookings Placeholder */}
+      {/* Recent Bookings */}
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
           <div>
@@ -159,11 +215,32 @@ export default function AdminDashboard() {
           </Button>
         </CardHeader>
         <CardContent>
-          <div className="text-center py-8 text-muted-foreground">
-            <Calendar className="w-12 h-12 mx-auto mb-4 opacity-50" />
-            <p>No bookings yet. They will appear here once guests start booking.</p>
-            <p className="text-sm mt-2">Booking functionality coming soon!</p>
-          </div>
+          {recentBookings.length === 0 ? (
+            <div className="text-center py-8 text-muted-foreground">
+              <Calendar className="w-12 h-12 mx-auto mb-4 opacity-50" />
+              <p>No bookings yet. They will appear here once guests start booking.</p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {recentBookings.map(booking => (
+                <div key={booking.id} className="flex items-center justify-between p-4 rounded-lg bg-muted/50">
+                  <div>
+                    <p className="font-medium text-foreground">{booking.guest_name}</p>
+                    <p className="text-sm text-muted-foreground">{booking.property_name}</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-sm text-muted-foreground">
+                      {format(new Date(booking.check_in), 'MMM d, yyyy')}
+                    </p>
+                    <p className="font-medium text-foreground">₹{booking.total_amount.toLocaleString()}</p>
+                  </div>
+                  <div>
+                    {getStatusBadge(booking.status)}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </CardContent>
       </Card>
 

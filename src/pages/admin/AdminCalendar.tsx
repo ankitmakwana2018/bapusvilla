@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
-import { format, addMonths, subMonths, startOfMonth, endOfMonth, eachDayOfInterval } from 'date-fns';
+import { format, addMonths, subMonths, startOfMonth, endOfMonth, eachDayOfInterval, isWithinInterval, parseISO } from 'date-fns';
 
 interface Property {
   id: string;
@@ -30,12 +30,21 @@ interface RoomType {
   property_id: string;
 }
 
+interface Booking {
+  id: string;
+  room_type_id: string;
+  check_in: string;
+  check_out: string;
+  status: string;
+}
+
 export default function AdminCalendar() {
   const { user, isAdmin } = useAuth();
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [selectedProperty, setSelectedProperty] = useState<string>('');
   const [properties, setProperties] = useState<Property[]>([]);
   const [roomTypes, setRoomTypes] = useState<RoomType[]>([]);
+  const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -45,8 +54,9 @@ export default function AdminCalendar() {
   useEffect(() => {
     if (selectedProperty) {
       fetchRoomTypes();
+      fetchBookings();
     }
-  }, [selectedProperty]);
+  }, [selectedProperty, currentMonth]);
 
   const fetchProperties = async () => {
     if (!user) return;
@@ -76,6 +86,30 @@ export default function AdminCalendar() {
     setRoomTypes(data || []);
   };
 
+  const fetchBookings = async () => {
+    const monthStart = startOfMonth(currentMonth);
+    const monthEnd = endOfMonth(currentMonth);
+
+    const { data } = await supabase
+      .from('bookings')
+      .select('id, room_type_id, check_in, check_out, status')
+      .eq('property_id', selectedProperty)
+      .gte('check_out', format(monthStart, 'yyyy-MM-dd'))
+      .lte('check_in', format(monthEnd, 'yyyy-MM-dd'))
+      .in('status', ['confirmed', 'pending']);
+
+    setBookings(data || []);
+  };
+
+  const getBookingsForRoomOnDate = (roomTypeId: string, date: Date) => {
+    return bookings.filter(booking => {
+      if (booking.room_type_id !== roomTypeId) return false;
+      const checkIn = parseISO(booking.check_in);
+      const checkOut = parseISO(booking.check_out);
+      return isWithinInterval(date, { start: checkIn, end: checkOut });
+    });
+  };
+
   const getAvailabilityColor = (bookingsCount: number, totalRooms: number) => {
     const ratio = bookingsCount / totalRooms;
     if (ratio === 0) return 'bg-green-100 text-green-700';
@@ -88,6 +122,26 @@ export default function AdminCalendar() {
     start: startOfMonth(currentMonth),
     end: endOfMonth(currentMonth)
   });
+
+  const getRoomStats = (roomTypeId: string) => {
+    const roomBookings = bookings.filter(b => b.room_type_id === roomTypeId);
+    const confirmedCount = roomBookings.filter(b => b.status === 'confirmed').length;
+    const pendingCount = roomBookings.filter(b => b.status === 'pending').length;
+    
+    // Calculate average occupancy for the month
+    const totalDays = daysInMonth.length;
+    const roomType = roomTypes.find(r => r.id === roomTypeId);
+    const totalCapacity = (roomType?.total_rooms || 1) * totalDays;
+    
+    let bookedDays = 0;
+    daysInMonth.forEach(day => {
+      bookedDays += getBookingsForRoomOnDate(roomTypeId, day).length;
+    });
+    
+    const occupancy = Math.round((bookedDays / totalCapacity) * 100);
+    
+    return { confirmedCount, pendingCount, occupancy };
+  };
 
   return (
     <div className="space-y-6">
@@ -206,8 +260,9 @@ export default function AdminCalendar() {
                       </div>
                     </td>
                     {daysInMonth.map(day => {
-                      // All rooms available since no bookings yet
-                      const available = roomType.total_rooms;
+                      const dayBookings = getBookingsForRoomOnDate(roomType.id, day);
+                      const booked = dayBookings.length;
+                      const available = roomType.total_rooms - booked;
                       
                       return (
                         <td 
@@ -217,7 +272,7 @@ export default function AdminCalendar() {
                           <div 
                             className={`
                               rounded p-2 text-xs font-medium cursor-pointer
-                              ${getAvailabilityColor(0, roomType.total_rooms)}
+                              ${getAvailabilityColor(booked, roomType.total_rooms)}
                               hover:opacity-80 transition-opacity
                             `}
                             title={`${available} of ${roomType.total_rooms} available`}
@@ -238,26 +293,33 @@ export default function AdminCalendar() {
       {/* Room Type Summary */}
       {roomTypes.length > 0 && (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {roomTypes.map(roomType => (
-            <Card key={roomType.id}>
-              <CardHeader>
-                <CardTitle className="font-serif text-lg">{roomType.name}</CardTitle>
-                <CardDescription>{roomType.total_rooms} total rooms</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-2">
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">Bookings this month</span>
-                    <span className="font-medium">0</span>
+          {roomTypes.map(roomType => {
+            const stats = getRoomStats(roomType.id);
+            return (
+              <Card key={roomType.id}>
+                <CardHeader>
+                  <CardTitle className="font-serif text-lg">{roomType.name}</CardTitle>
+                  <CardDescription>{roomType.total_rooms} total rooms</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-2">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Confirmed bookings</span>
+                      <span className="font-medium">{stats.confirmedCount}</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Pending bookings</span>
+                      <span className="font-medium">{stats.pendingCount}</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Avg. occupancy</span>
+                      <span className="font-medium">{stats.occupancy}%</span>
+                    </div>
                   </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">Avg. occupancy</span>
-                    <span className="font-medium">0%</span>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+                </CardContent>
+              </Card>
+            );
+          })}
         </div>
       )}
     </div>
