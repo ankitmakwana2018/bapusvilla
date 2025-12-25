@@ -4,10 +4,10 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { PropertyBasicInfo } from '@/components/property-form/PropertyBasicInfo';
-import { PropertyPhotos } from '@/components/property-form/PropertyPhotos';
-import { PropertyAmenities } from '@/components/property-form/PropertyAmenities';
-import { PropertyRoomTypes } from '@/components/property-form/PropertyRoomTypes';
+import PropertyBasicInfo from '@/components/property-form/PropertyBasicInfo';
+import PropertyPhotos from '@/components/property-form/PropertyPhotos';
+import PropertyAmenities from '@/components/property-form/PropertyAmenities';
+import PropertyRoomTypes from '@/components/property-form/PropertyRoomTypes';
 import { usePropertyForm } from '@/hooks/usePropertyForm';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
@@ -25,7 +25,18 @@ export default function AdminPropertyNew() {
   const { user } = useAuth();
   const [currentStep, setCurrentStep] = useState(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const { formData, updateFormData, resetForm } = usePropertyForm();
+  const { 
+    formData, 
+    updateFormData, 
+    resetForm,
+    setCoverImage,
+    addGalleryImage,
+    removeGalleryImage,
+    toggleAmenity,
+    addRoomType,
+    updateRoomType,
+    removeRoomType
+  } = usePropertyForm();
 
   const handleNext = () => {
     if (currentStep < STEPS.length) {
@@ -86,13 +97,13 @@ export default function AdminPropertyNew() {
       if (propertyError) throw propertyError;
 
       // Upload gallery images
-      for (const file of formData.images) {
-        const fileExt = file.name.split('.').pop();
+      for (const img of formData.galleryImages) {
+        const fileExt = img.file.name.split('.').pop();
         const fileName = `${user.id}/${property.id}/${Date.now()}-${Math.random().toString(36).slice(2)}.${fileExt}`;
         
         const { error: uploadError } = await supabase.storage
           .from('property-images')
-          .upload(fileName, file);
+          .upload(fileName, img.file);
 
         if (!uploadError) {
           const { data: { publicUrl } } = supabase.storage
@@ -117,13 +128,13 @@ export default function AdminPropertyNew() {
       // Add room types
       for (const room of formData.roomTypes) {
         let roomImageUrl = '';
-        if (room.image) {
-          const fileExt = room.image.name.split('.').pop();
+        if (room.imageFile) {
+          const fileExt = room.imageFile.name.split('.').pop();
           const fileName = `${user.id}/${property.id}/rooms/${Date.now()}.${fileExt}`;
           
           const { error: uploadError } = await supabase.storage
             .from('property-images')
-            .upload(fileName, room.image);
+            .upload(fileName, room.imageFile);
 
           if (!uploadError) {
             const { data: { publicUrl } } = supabase.storage
@@ -140,6 +151,8 @@ export default function AdminPropertyNew() {
           base_price: room.basePrice,
           max_occupancy: room.maxOccupancy,
           total_rooms: room.totalRooms,
+          bed_type: room.bedType,
+          room_size: room.roomSize,
           image_url: roomImageUrl
         });
       }
@@ -167,11 +180,30 @@ export default function AdminPropertyNew() {
       case 1:
         return <PropertyBasicInfo formData={formData} updateFormData={updateFormData} />;
       case 2:
-        return <PropertyPhotos formData={formData} updateFormData={updateFormData} />;
+        return (
+          <PropertyPhotos 
+            formData={formData} 
+            setCoverImage={setCoverImage}
+            addGalleryImage={addGalleryImage}
+            removeGalleryImage={removeGalleryImage}
+          />
+        );
       case 3:
-        return <PropertyAmenities formData={formData} updateFormData={updateFormData} />;
+        return (
+          <PropertyAmenities 
+            formData={formData} 
+            toggleAmenity={toggleAmenity}
+          />
+        );
       case 4:
-        return <PropertyRoomTypes formData={formData} updateFormData={updateFormData} />;
+        return (
+          <PropertyRoomTypes 
+            formData={formData} 
+            addRoomType={addRoomType}
+            updateRoomType={updateRoomType}
+            removeRoomType={removeRoomType}
+          />
+        );
       default:
         return null;
     }

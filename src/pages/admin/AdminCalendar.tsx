@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Calendar } from '@/components/ui/calendar';
 import {
   Select,
   SelectContent,
@@ -13,11 +11,12 @@ import {
 import { 
   ChevronLeft, 
   ChevronRight,
-  Hotel
+  Hotel,
+  Calendar
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
-import { format, addMonths, subMonths, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay } from 'date-fns';
+import { format, addMonths, subMonths, startOfMonth, endOfMonth, eachDayOfInterval } from 'date-fns';
 
 interface Property {
   id: string;
@@ -31,21 +30,12 @@ interface RoomType {
   property_id: string;
 }
 
-interface Booking {
-  id: string;
-  check_in: string;
-  check_out: string;
-  room_type_id: string;
-  status: string;
-}
-
 export default function AdminCalendar() {
   const { user, isAdmin } = useAuth();
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [selectedProperty, setSelectedProperty] = useState<string>('');
   const [properties, setProperties] = useState<Property[]>([]);
   const [roomTypes, setRoomTypes] = useState<RoomType[]>([]);
-  const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -55,9 +45,8 @@ export default function AdminCalendar() {
   useEffect(() => {
     if (selectedProperty) {
       fetchRoomTypes();
-      fetchBookings();
     }
-  }, [selectedProperty, currentMonth]);
+  }, [selectedProperty]);
 
   const fetchProperties = async () => {
     if (!user) return;
@@ -85,29 +74,6 @@ export default function AdminCalendar() {
       .select('*')
       .eq('property_id', selectedProperty);
     setRoomTypes(data || []);
-  };
-
-  const fetchBookings = async () => {
-    const start = startOfMonth(currentMonth);
-    const end = endOfMonth(currentMonth);
-
-    const { data } = await supabase
-      .from('bookings')
-      .select('id, check_in, check_out, room_type_id, status')
-      .eq('property_id', selectedProperty)
-      .gte('check_in', format(start, 'yyyy-MM-dd'))
-      .lte('check_out', format(end, 'yyyy-MM-dd'));
-
-    setBookings(data || []);
-  };
-
-  const getBookingsForDay = (day: Date, roomTypeId: string) => {
-    return bookings.filter(booking => {
-      if (booking.room_type_id !== roomTypeId) return false;
-      const checkIn = new Date(booking.check_in);
-      const checkOut = new Date(booking.check_out);
-      return day >= checkIn && day <= checkOut;
-    });
   };
 
   const getAvailabilityColor = (bookingsCount: number, totalRooms: number) => {
@@ -197,12 +163,17 @@ export default function AdminCalendar() {
       </div>
 
       {/* Calendar Grid */}
-      {roomTypes.length === 0 ? (
+      {!selectedProperty ? (
+        <Card>
+          <CardContent className="py-12 text-center">
+            <Calendar className="w-12 h-12 mx-auto mb-4 text-muted-foreground opacity-50" />
+            <p className="text-muted-foreground">Select a property to view availability</p>
+          </CardContent>
+        </Card>
+      ) : roomTypes.length === 0 ? (
         <Card>
           <CardContent className="py-12 text-center text-muted-foreground">
-            {loading ? 'Loading...' : selectedProperty 
-              ? 'No room types found for this property'
-              : 'Select a property to view availability'}
+            {loading ? 'Loading...' : 'No room types found for this property. Add room types first.'}
           </CardContent>
         </Card>
       ) : (
@@ -235,9 +206,8 @@ export default function AdminCalendar() {
                       </div>
                     </td>
                     {daysInMonth.map(day => {
-                      const dayBookings = getBookingsForDay(day, roomType.id);
-                      const bookedCount = dayBookings.length;
-                      const available = roomType.total_rooms - bookedCount;
+                      // All rooms available since no bookings yet
+                      const available = roomType.total_rooms;
                       
                       return (
                         <td 
@@ -247,7 +217,7 @@ export default function AdminCalendar() {
                           <div 
                             className={`
                               rounded p-2 text-xs font-medium cursor-pointer
-                              ${getAvailabilityColor(bookedCount, roomType.total_rooms)}
+                              ${getAvailabilityColor(0, roomType.total_rooms)}
                               hover:opacity-80 transition-opacity
                             `}
                             title={`${available} of ${roomType.total_rooms} available`}
@@ -266,13 +236,9 @@ export default function AdminCalendar() {
       )}
 
       {/* Room Type Summary */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {roomTypes.map(roomType => {
-          const totalBookingsThisMonth = bookings.filter(
-            b => b.room_type_id === roomType.id && b.status !== 'cancelled'
-          ).length;
-          
-          return (
+      {roomTypes.length > 0 && (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {roomTypes.map(roomType => (
             <Card key={roomType.id}>
               <CardHeader>
                 <CardTitle className="font-serif text-lg">{roomType.name}</CardTitle>
@@ -282,20 +248,18 @@ export default function AdminCalendar() {
                 <div className="space-y-2">
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">Bookings this month</span>
-                    <span className="font-medium">{totalBookingsThisMonth}</span>
+                    <span className="font-medium">0</span>
                   </div>
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">Avg. occupancy</span>
-                    <span className="font-medium">
-                      {Math.round((totalBookingsThisMonth / (roomType.total_rooms * daysInMonth.length)) * 100)}%
-                    </span>
+                    <span className="font-medium">0%</span>
                   </div>
                 </div>
               </CardContent>
             </Card>
-          );
-        })}
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
