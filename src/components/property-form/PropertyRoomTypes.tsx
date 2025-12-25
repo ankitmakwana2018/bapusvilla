@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { PropertyFormData, RoomType } from '@/hooks/usePropertyForm';
+import { PropertyFormData, RoomType, DatePricing } from '@/hooks/usePropertyForm';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -7,7 +7,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { Plus, Pencil, Trash2, Bed, Users, Ruler, IndianRupee, ImagePlus } from 'lucide-react';
+import { Plus, Pencil, Trash2, Bed, Users, Ruler, IndianRupee, ImagePlus, CalendarDays } from 'lucide-react';
+import RoomDatePricing from './RoomDatePricing';
 
 const bedTypes = [
   'Single Bed',
@@ -44,6 +45,7 @@ const PropertyRoomTypes = ({
     totalRooms: '1',
     imageFile: undefined as File | undefined,
     imagePreview: '',
+    datePricing: [] as DatePricing[],
   });
 
   const resetForm = () => {
@@ -57,6 +59,7 @@ const PropertyRoomTypes = ({
       totalRooms: '1',
       imageFile: undefined,
       imagePreview: '',
+      datePricing: [],
     });
     setEditingRoom(null);
   };
@@ -74,6 +77,7 @@ const PropertyRoomTypes = ({
         totalRooms: room.totalRooms.toString(),
         imageFile: room.imageFile,
         imagePreview: room.imagePreview || '',
+        datePricing: room.datePricing || [],
       });
     } else {
       resetForm();
@@ -97,6 +101,7 @@ const PropertyRoomTypes = ({
       totalRooms: parseInt(roomForm.totalRooms) || 1,
       imageFile: roomForm.imageFile,
       imagePreview: roomForm.imagePreview,
+      datePricing: roomForm.datePricing,
     };
 
     if (editingRoom) {
@@ -106,6 +111,24 @@ const PropertyRoomTypes = ({
     }
 
     handleCloseDialog();
+  };
+
+  const handleAddDatePricing = (pricing: Omit<DatePricing, 'id'>) => {
+    const newPricing: DatePricing = {
+      ...pricing,
+      id: crypto.randomUUID(),
+    };
+    setRoomForm((prev) => ({
+      ...prev,
+      datePricing: [...prev.datePricing, newPricing],
+    }));
+  };
+
+  const handleRemoveDatePricing = (id: string) => {
+    setRoomForm((prev) => ({
+      ...prev,
+      datePricing: prev.datePricing.filter((dp) => dp.id !== id),
+    }));
   };
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -191,6 +214,12 @@ const PropertyRoomTypes = ({
                     <div className="text-muted-foreground">
                       {room.totalRooms} room{room.totalRooms > 1 ? 's' : ''} available
                     </div>
+                    {room.datePricing && room.datePricing.length > 0 && (
+                      <div className="flex items-center gap-1.5 text-primary">
+                        <CalendarDays className="h-4 w-4" />
+                        <span>{room.datePricing.length} seasonal rate{room.datePricing.length > 1 ? 's' : ''}</span>
+                      </div>
+                    )}
                   </div>
                 </CardContent>
               </div>
@@ -357,6 +386,15 @@ const PropertyRoomTypes = ({
               <p className="text-xs text-muted-foreground">
                 How many rooms of this type do you have?
               </p>
+            </div>
+
+            {/* Date-wise Pricing Section */}
+            <div className="border-t pt-4 mt-4">
+              <RoomDatePricing
+                datePricing={roomForm.datePricing}
+                onAdd={handleAddDatePricing}
+                onRemove={handleRemoveDatePricing}
+              />
             </div>
           </div>
 
