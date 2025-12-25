@@ -1,5 +1,13 @@
 import { useState } from 'react';
 
+export interface DatePricing {
+  id: string;
+  startDate: Date;
+  endDate: Date;
+  price: number;
+  label: string;
+}
+
 export interface RoomType {
   id: string;
   name: string;
@@ -11,6 +19,7 @@ export interface RoomType {
   totalRooms: number;
   imageFile?: File;
   imagePreview?: string;
+  datePricing: DatePricing[];
 }
 
 export interface PropertyFormData {

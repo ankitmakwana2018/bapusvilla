@@ -274,6 +274,44 @@ export type Database = {
           },
         ]
       }
+      room_pricing: {
+        Row: {
+          created_at: string
+          end_date: string
+          id: string
+          label: string | null
+          price: number
+          room_type_id: string
+          start_date: string
+        }
+        Insert: {
+          created_at?: string
+          end_date: string
+          id?: string
+          label?: string | null
+          price: number
+          room_type_id: string
+          start_date: string
+        }
+        Update: {
+          created_at?: string
+          end_date?: string
+          id?: string
+          label?: string | null
+          price?: number
+          room_type_id?: string
+          start_date?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "room_pricing_room_type_id_fkey"
+            columns: ["room_type_id"]
+            isOneToOne: false
+            referencedRelation: "room_types"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       room_types: {
         Row: {
           base_price: number

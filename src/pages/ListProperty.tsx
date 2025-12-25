@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { format } from 'date-fns';
 import { useAuth } from '@/contexts/AuthContext';
 import { usePropertyForm } from '@/hooks/usePropertyForm';
 import { supabase } from '@/integrations/supabase/client';
@@ -160,17 +161,35 @@ const ListProperty = () => {
           );
         }
 
-        await supabase.from('room_types').insert({
-          property_id: property.id,
-          name: room.name,
-          description: room.description,
-          base_price: room.basePrice,
-          max_occupancy: room.maxOccupancy,
-          bed_type: room.bedType,
-          room_size: room.roomSize,
-          total_rooms: room.totalRooms,
-          image_url: roomImageUrl,
-        });
+        const { data: roomType, error: roomError } = await supabase
+          .from('room_types')
+          .insert({
+            property_id: property.id,
+            name: room.name,
+            description: room.description,
+            base_price: room.basePrice,
+            max_occupancy: room.maxOccupancy,
+            bed_type: room.bedType,
+            room_size: room.roomSize,
+            total_rooms: room.totalRooms,
+            image_url: roomImageUrl,
+          })
+          .select()
+          .single();
+
+        if (roomError) throw roomError;
+
+        // Add date-wise pricing for this room
+        if (room.datePricing && room.datePricing.length > 0) {
+          const pricingInserts = room.datePricing.map((dp) => ({
+            room_type_id: roomType.id,
+            start_date: format(dp.startDate, 'yyyy-MM-dd'),
+            end_date: format(dp.endDate, 'yyyy-MM-dd'),
+            price: dp.price,
+            label: dp.label,
+          }));
+          await supabase.from('room_pricing').insert(pricingInserts);
+        }
       }
 
       // Assign property owner role
