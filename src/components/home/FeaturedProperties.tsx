@@ -1,10 +1,80 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, Star, MapPin, Users, Heart } from 'lucide-react';
+import { ArrowRight, Star, MapPin, Heart } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { getFeaturedProperties } from '@/data/properties';
+import { supabase } from '@/integrations/supabase/client';
+import { useEffect, useState } from 'react';
+
+interface Property {
+  id: string;
+  slug: string;
+  name: string;
+  image: string;
+  location: string;
+  type: string;
+  rating: number;
+  reviewCount: number;
+  priceFrom: number;
+  verified: boolean;
+}
 
 export const FeaturedProperties = () => {
-  const featuredProperties = getFeaturedProperties();
+  const [properties, setProperties] = useState<Property[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchProperties = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('properties')
+          .select(`
+            id,
+            name,
+            city,
+            country,
+            property_type,
+            rating,
+            review_count,
+            cover_image,
+            is_featured,
+            room_types(base_price)
+          `)
+          .eq('is_published', true)
+          .order('is_featured', { ascending: false })
+          .limit(4);
+
+        if (error) throw error;
+
+        if (data && data.length > 0) {
+          const mappedProperties: Property[] = data.map((p) => ({
+            id: p.id,
+            slug: p.id,
+            name: p.name,
+            image: p.cover_image || '/placeholder.svg',
+            location: `${p.city}, ${p.country}`,
+            type: p.property_type,
+            rating: p.rating || 4.5,
+            reviewCount: p.review_count || 0,
+            priceFrom: p.room_types?.[0]?.base_price || 5000,
+            verified: true
+          }));
+          setProperties(mappedProperties);
+        } else {
+          // Fallback to static data
+          setProperties(getFeaturedProperties());
+        }
+      } catch (error) {
+        console.error('Error fetching properties:', error);
+        setProperties(getFeaturedProperties());
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchProperties();
+  }, []);
+
+  const displayProperties = properties.length > 0 ? properties : getFeaturedProperties();
 
   return (
     <section className="py-24 bg-background">
@@ -27,7 +97,7 @@ export const FeaturedProperties = () => {
 
         {/* Properties Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {featuredProperties.map((property, index) => (
+          {displayProperties.map((property, index) => (
             <Link
               key={property.id}
               to={`/property/${property.slug}`}

@@ -15,6 +15,15 @@ import Booking from "./pages/Booking";
 import Auth from "./pages/Auth";
 import ListProperty from "./pages/ListProperty";
 import NotFound from "./pages/NotFound";
+import { AdminLayout } from "./components/admin/AdminLayout";
+import AdminDashboard from "./pages/admin/AdminDashboard";
+import AdminProperties from "./pages/admin/AdminProperties";
+import AdminBookings from "./pages/admin/AdminBookings";
+import AdminCalendar from "./pages/admin/AdminCalendar";
+import AdminAnalytics from "./pages/admin/AdminAnalytics";
+import AdminUsers from "./pages/admin/AdminUsers";
+import AdminSettings from "./pages/admin/AdminSettings";
+import AdminPropertyNew from "./pages/admin/AdminPropertyNew";
 
 const queryClient = new QueryClient();
 
@@ -36,6 +45,19 @@ const App = () => (
             <Route path="/booking" element={<Booking />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/list-property" element={<ListProperty />} />
+            
+            {/* Admin Routes */}
+            <Route path="/admin" element={<AdminLayout />}>
+              <Route index element={<AdminDashboard />} />
+              <Route path="properties" element={<AdminProperties />} />
+              <Route path="properties/new" element={<AdminPropertyNew />} />
+              <Route path="bookings" element={<AdminBookings />} />
+              <Route path="calendar" element={<AdminCalendar />} />
+              <Route path="analytics" element={<AdminAnalytics />} />
+              <Route path="users" element={<AdminUsers />} />
+              <Route path="settings" element={<AdminSettings />} />
+            </Route>
+            
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>

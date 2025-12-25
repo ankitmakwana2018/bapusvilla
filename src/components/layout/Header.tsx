@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Menu, X, User, Heart } from 'lucide-react';
+import { Menu, X, User, Heart, LayoutDashboard } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { useAuth } from '@/contexts/AuthContext';
 
 const navItems = [
   { label: 'Properties', href: '/properties' },
@@ -15,6 +16,7 @@ export const Header = () => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const location = useLocation();
+  const { user, isAdmin, isPropertyOwner } = useAuth();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -23,6 +25,8 @@ export const Header = () => {
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
+
+  const showDashboard = user && (isAdmin || isPropertyOwner);
 
   return (
     <header
@@ -73,24 +77,40 @@ export const Header = () => {
           >
             <Heart className="w-5 h-5" />
           </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className={cn(
-              'rounded-full',
-              isScrolled ? 'text-foreground hover:bg-muted' : 'text-primary-foreground hover:bg-primary-foreground/10'
-            )}
-            asChild
-          >
-            <Link to="/auth"><User className="w-5 h-5" /></Link>
-          </Button>
-          <Button
-            variant={isScrolled ? 'default' : 'hero'}
-            size="lg"
-            asChild
-          >
-            <Link to="/auth?type=owner">List Property</Link>
-          </Button>
+          
+          {showDashboard ? (
+            <Button
+              variant={isScrolled ? 'outline' : 'hero'}
+              size="lg"
+              asChild
+            >
+              <Link to="/admin">
+                <LayoutDashboard className="w-4 h-4 mr-2" />
+                Dashboard
+              </Link>
+            </Button>
+          ) : (
+            <>
+              <Button
+                variant="ghost"
+                size="icon"
+                className={cn(
+                  'rounded-full',
+                  isScrolled ? 'text-foreground hover:bg-muted' : 'text-primary-foreground hover:bg-primary-foreground/10'
+                )}
+                asChild
+              >
+                <Link to="/auth"><User className="w-5 h-5" /></Link>
+              </Button>
+              <Button
+                variant={isScrolled ? 'default' : 'hero'}
+                size="lg"
+                asChild
+              >
+                <Link to="/auth?type=owner">List Property</Link>
+              </Button>
+            </>
+          )}
         </div>
 
         {/* Mobile Menu Button */}
@@ -127,16 +147,27 @@ export const Header = () => {
             </Link>
           ))}
           <div className="pt-4 border-t border-border flex gap-3">
-            <Button variant="outline" size="lg" className="flex-1" asChild>
-              <Link to="/auth" onClick={() => setIsMobileMenuOpen(false)}>
-                Sign In
-              </Link>
-            </Button>
-            <Button variant="default" size="lg" className="flex-1" asChild>
-              <Link to="/auth?type=owner" onClick={() => setIsMobileMenuOpen(false)}>
-                List Property
-              </Link>
-            </Button>
+            {showDashboard ? (
+              <Button variant="default" size="lg" className="flex-1" asChild>
+                <Link to="/admin" onClick={() => setIsMobileMenuOpen(false)}>
+                  <LayoutDashboard className="w-4 h-4 mr-2" />
+                  Dashboard
+                </Link>
+              </Button>
+            ) : (
+              <>
+                <Button variant="outline" size="lg" className="flex-1" asChild>
+                  <Link to="/auth" onClick={() => setIsMobileMenuOpen(false)}>
+                    Sign In
+                  </Link>
+                </Button>
+                <Button variant="default" size="lg" className="flex-1" asChild>
+                  <Link to="/auth?type=owner" onClick={() => setIsMobileMenuOpen(false)}>
+                    List Property
+                  </Link>
+                </Button>
+              </>
+            )}
           </div>
         </nav>
       </div>
