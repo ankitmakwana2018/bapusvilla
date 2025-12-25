@@ -14,7 +14,6 @@ import {
 } from 'recharts';
 import { 
   TrendingUp, 
-  TrendingDown,
   Hotel,
   Calendar,
   IndianRupee,
@@ -22,36 +21,32 @@ import {
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
+import { format, parseISO, startOfMonth, subMonths } from 'date-fns';
 
-const COLORS = ['hsl(16, 65%, 55%)', 'hsl(160, 35%, 25%)', 'hsl(42, 75%, 55%)', 'hsl(40, 25%, 92%)'];
+const COLORS = ['hsl(16, 65%, 55%)', 'hsl(160, 35%, 25%)', 'hsl(42, 75%, 55%)', 'hsl(0, 0%, 70%)'];
 
-// Placeholder data for charts
-const monthlyData = [
-  { month: 'Jan', revenue: 0 },
-  { month: 'Feb', revenue: 0 },
-  { month: 'Mar', revenue: 0 },
-  { month: 'Apr', revenue: 0 },
-  { month: 'May', revenue: 0 },
-  { month: 'Jun', revenue: 0 },
-  { month: 'Jul', revenue: 0 },
-  { month: 'Aug', revenue: 0 },
-  { month: 'Sep', revenue: 0 },
-  { month: 'Oct', revenue: 0 },
-  { month: 'Nov', revenue: 0 },
-  { month: 'Dec', revenue: 0 },
-];
+interface MonthlyData {
+  month: string;
+  revenue: number;
+}
 
-const statusData = [
-  { name: 'Pending', value: 0 },
-  { name: 'Confirmed', value: 0 },
-  { name: 'Completed', value: 0 },
-  { name: 'Cancelled', value: 0 },
-];
+interface StatusData {
+  name: string;
+  value: number;
+}
 
 export default function AdminAnalytics() {
   const { user, isAdmin } = useAuth();
   const [loading, setLoading] = useState(true);
   const [propertyCount, setPropertyCount] = useState(0);
+  const [monthlyData, setMonthlyData] = useState<MonthlyData[]>([]);
+  const [statusData, setStatusData] = useState<StatusData[]>([]);
+  const [stats, setStats] = useState({
+    totalRevenue: 0,
+    totalBookings: 0,
+    avgBookingValue: 0,
+    occupancyRate: 0
+  });
 
   useEffect(() => {
     fetchAnalytics();
@@ -61,12 +56,93 @@ export default function AdminAnalytics() {
     if (!user) return;
 
     try {
-      let query = supabase.from('properties').select('id', { count: 'exact' });
+      // Fetch properties count
+      let propertiesQuery = supabase.from('properties').select('id', { count: 'exact' });
       if (!isAdmin) {
-        query = query.eq('owner_id', user.id);
+        propertiesQuery = propertiesQuery.eq('owner_id', user.id);
       }
-      const { count } = await query;
+      const { count } = await propertiesQuery;
       setPropertyCount(count || 0);
+
+      // Fetch bookings for analytics
+      let bookingsQuery = supabase
+        .from('bookings')
+        .select(`
+          id,
+          total_amount,
+          status,
+          created_at,
+          properties!inner(owner_id)
+        `);
+
+      if (!isAdmin) {
+        bookingsQuery = bookingsQuery.eq('properties.owner_id', user.id);
+      }
+
+      const { data: bookings } = await bookingsQuery;
+
+      if (bookings && bookings.length > 0) {
+        // Calculate stats
+        const confirmedBookings = bookings.filter(b => b.status === 'confirmed' || b.status === 'completed');
+        const totalRevenue = confirmedBookings.reduce((sum, b) => sum + Number(b.total_amount), 0);
+        const avgBookingValue = totalRevenue / (confirmedBookings.length || 1);
+
+        setStats({
+          totalRevenue,
+          totalBookings: bookings.length,
+          avgBookingValue: Math.round(avgBookingValue),
+          occupancyRate: 0 // Would need room data to calculate
+        });
+
+        // Calculate monthly revenue (last 12 months)
+        const monthlyRevenue: Record<string, number> = {};
+        for (let i = 11; i >= 0; i--) {
+          const monthDate = subMonths(new Date(), i);
+          const monthKey = format(monthDate, 'MMM');
+          monthlyRevenue[monthKey] = 0;
+        }
+
+        confirmedBookings.forEach(booking => {
+          const bookingDate = parseISO(booking.created_at);
+          const monthKey = format(bookingDate, 'MMM');
+          if (monthlyRevenue.hasOwnProperty(monthKey)) {
+            monthlyRevenue[monthKey] += Number(booking.total_amount);
+          }
+        });
+
+        setMonthlyData(
+          Object.entries(monthlyRevenue).map(([month, revenue]) => ({ month, revenue }))
+        );
+
+        // Calculate status distribution
+        const statusCounts = {
+          pending: bookings.filter(b => b.status === 'pending').length,
+          confirmed: bookings.filter(b => b.status === 'confirmed').length,
+          completed: bookings.filter(b => b.status === 'completed').length,
+          cancelled: bookings.filter(b => b.status === 'cancelled').length
+        };
+
+        setStatusData([
+          { name: 'Pending', value: statusCounts.pending },
+          { name: 'Confirmed', value: statusCounts.confirmed },
+          { name: 'Completed', value: statusCounts.completed },
+          { name: 'Cancelled', value: statusCounts.cancelled }
+        ]);
+      } else {
+        // Set empty data
+        const emptyMonthly: MonthlyData[] = [];
+        for (let i = 11; i >= 0; i--) {
+          const monthDate = subMonths(new Date(), i);
+          emptyMonthly.push({ month: format(monthDate, 'MMM'), revenue: 0 });
+        }
+        setMonthlyData(emptyMonthly);
+        setStatusData([
+          { name: 'Pending', value: 0 },
+          { name: 'Confirmed', value: 0 },
+          { name: 'Completed', value: 0 },
+          { name: 'Cancelled', value: 0 }
+        ]);
+      }
     } catch (error) {
       console.error('Error fetching analytics:', error);
     } finally {
@@ -77,33 +153,27 @@ export default function AdminAnalytics() {
   const statCards = [
     {
       title: 'Total Revenue',
-      value: '₹0',
-      change: 0,
+      value: `₹${stats.totalRevenue.toLocaleString()}`,
       icon: IndianRupee,
-      positive: true
     },
     {
       title: 'Total Bookings',
-      value: 0,
-      change: 0,
+      value: stats.totalBookings,
       icon: Calendar,
-      positive: true
     },
     {
       title: 'Avg Booking Value',
-      value: '₹0',
-      change: 0,
+      value: `₹${stats.avgBookingValue.toLocaleString()}`,
       icon: TrendingUp,
-      positive: true
     },
     {
-      title: 'Occupancy Rate',
-      value: '0%',
-      change: 0,
+      title: 'Properties',
+      value: propertyCount,
       icon: Hotel,
-      positive: false
     }
   ];
+
+  const hasBookingData = statusData.some(s => s.value > 0);
 
   return (
     <div className="space-y-8">
@@ -131,7 +201,7 @@ export default function AdminAnalytics() {
               </div>
               <div className="flex items-center mt-2 text-xs text-muted-foreground">
                 <BarChart3 className="w-3 h-3 mr-1" />
-                <span>Data available after bookings</span>
+                <span>{loading ? 'Loading...' : 'Current stats'}</span>
               </div>
             </CardContent>
           </Card>
@@ -144,7 +214,7 @@ export default function AdminAnalytics() {
         <Card>
           <CardHeader>
             <CardTitle className="font-serif">Monthly Revenue</CardTitle>
-            <CardDescription>Revenue trends over the year</CardDescription>
+            <CardDescription>Revenue trends over the past 12 months</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="h-[300px]">
@@ -175,11 +245,41 @@ export default function AdminAnalytics() {
             <CardDescription>Distribution of booking statuses</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="h-[300px] flex flex-col items-center justify-center">
-              <Calendar className="w-16 h-16 text-muted-foreground opacity-50 mb-4" />
-              <p className="text-muted-foreground text-center">
-                Booking data will appear here once you start receiving reservations.
-              </p>
+            <div className="h-[300px]">
+              {hasBookingData ? (
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={statusData}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={60}
+                      outerRadius={100}
+                      paddingAngle={5}
+                      dataKey="value"
+                      label={({ name, value }) => value > 0 ? `${name}: ${value}` : ''}
+                    >
+                      {statusData.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                      ))}
+                    </Pie>
+                    <Tooltip 
+                      contentStyle={{ 
+                        backgroundColor: 'hsl(var(--card))',
+                        border: '1px solid hsl(var(--border))',
+                        borderRadius: '8px'
+                      }}
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
+              ) : (
+                <div className="h-full flex flex-col items-center justify-center">
+                  <Calendar className="w-16 h-16 text-muted-foreground opacity-50 mb-4" />
+                  <p className="text-muted-foreground text-center">
+                    Booking data will appear here once you start receiving reservations.
+                  </p>
+                </div>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -200,7 +300,9 @@ export default function AdminAnalytics() {
               {propertyCount === 1 ? 'Property' : 'Properties'} Listed
             </p>
             <p className="text-sm text-muted-foreground mt-4">
-              Add more properties to see detailed analytics and comparisons.
+              {propertyCount === 0 
+                ? 'Add properties to start receiving bookings and see analytics.'
+                : 'View detailed property performance in the Properties section.'}
             </p>
           </div>
         </CardContent>
