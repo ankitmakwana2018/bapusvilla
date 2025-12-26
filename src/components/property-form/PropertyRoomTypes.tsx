@@ -269,7 +269,10 @@ const PropertyRoomTypes = ({
                   </Button>
                 </div>
               ) : (
-                <label className="flex flex-col items-center justify-center h-32 border-2 border-dashed rounded-lg cursor-pointer hover:border-primary/50 transition-colors">
+                <label 
+                  htmlFor="room-image"
+                  className="flex flex-col items-center justify-center h-32 border-2 border-dashed rounded-lg cursor-pointer hover:border-primary/50 transition-colors"
+                >
                   <ImagePlus className="h-8 w-8 text-muted-foreground mb-2" />
                   <span className="text-sm text-muted-foreground">Upload room photo</span>
                 </label>
