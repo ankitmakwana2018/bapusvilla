@@ -145,3 +145,24 @@ export const useAuth = () => {
   }
   return context;
 };
+
+// Use this in shared/public UI (like Header/Footer) to avoid a hard crash
+// if a component is ever rendered outside AuthProvider (e.g. during HMR).
+export const useAuthOptional = (): AuthContextType => {
+  const context = useContext(AuthContext);
+
+  if (context) return context;
+
+  return {
+    user: null,
+    session: null,
+    loading: true,
+    userRole: null,
+    isAdmin: false,
+    isPropertyOwner: false,
+    signUp: async () => ({ error: new Error('AuthProvider is missing') }),
+    signIn: async () => ({ error: new Error('AuthProvider is missing') }),
+    signOut: async () => {},
+  };
+};
+
