@@ -24,6 +24,7 @@ import AdminAnalytics from "./pages/admin/AdminAnalytics";
 import AdminUsers from "./pages/admin/AdminUsers";
 import AdminSettings from "./pages/admin/AdminSettings";
 import AdminPropertyNew from "./pages/admin/AdminPropertyNew";
+import AdminPropertyEdit from "./pages/admin/AdminPropertyEdit";
 
 const queryClient = new QueryClient();
 
@@ -51,6 +52,7 @@ const App = () => (
               <Route index element={<AdminDashboard />} />
               <Route path="properties" element={<AdminProperties />} />
               <Route path="properties/new" element={<AdminPropertyNew />} />
+              <Route path="properties/:id" element={<AdminPropertyEdit />} />
               <Route path="bookings" element={<AdminBookings />} />
               <Route path="calendar" element={<AdminCalendar />} />
               <Route path="analytics" element={<AdminAnalytics />} />
