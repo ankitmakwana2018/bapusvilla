@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { Menu, X, User, Heart, LayoutDashboard } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuthOptional } from '@/contexts/AuthContext';
 
 const navItems = [
   { label: 'Properties', href: '/properties' },
@@ -16,7 +16,8 @@ export const Header = () => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const location = useLocation();
-  const { user, isAdmin, isPropertyOwner } = useAuth();
+  const { user, isAdmin, isPropertyOwner } = useAuthOptional();
+
 
   useEffect(() => {
     const handleScroll = () => {
