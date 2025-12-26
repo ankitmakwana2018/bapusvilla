@@ -1,10 +1,23 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { Button } from '@/components/ui/button';
-import { Star, MapPin, Heart, SlidersHorizontal, X, Users } from 'lucide-react';
-import { properties, propertyTypes, searchProperties } from '@/data/properties';
+import { Star, MapPin, Heart, SlidersHorizontal } from 'lucide-react';
+import { propertyTypes, properties as staticProperties, searchProperties as searchStaticProperties } from '@/data/properties';
+import { supabase } from '@/integrations/supabase/client';
+
+interface DbProperty {
+  id: string;
+  name: string;
+  city: string;
+  country: string;
+  property_type: string;
+  cover_image: string | null;
+  rating: number | null;
+  review_count: number | null;
+  room_types: { base_price: number }[];
+}
 
 const Properties = () => {
   const [searchParams] = useSearchParams();
@@ -15,8 +28,75 @@ const Properties = () => {
   const [selectedType, setSelectedType] = useState(initialType);
   const [priceRange, setPriceRange] = useState<[number, number]>([0, 50000]);
   const [showFilters, setShowFilters] = useState(false);
+  const [dbProperties, setDbProperties] = useState<DbProperty[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const filteredProperties = searchProperties(query, selectedType, priceRange[0], priceRange[1]);
+  useEffect(() => {
+    const fetchProperties = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('properties')
+          .select(`
+            id,
+            name,
+            city,
+            country,
+            property_type,
+            cover_image,
+            rating,
+            review_count,
+            room_types(base_price)
+          `)
+          .eq('is_published', true)
+          .order('created_at', { ascending: false });
+
+        if (error) throw error;
+        setDbProperties(data || []);
+      } catch (error) {
+        console.error('Error fetching properties:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchProperties();
+  }, []);
+
+  // Combine database properties with static properties for display
+  const combinedProperties = [
+    ...dbProperties.map(p => ({
+      id: p.id,
+      slug: p.id,
+      name: p.name,
+      type: p.property_type as 'hotel' | 'villa' | 'resort' | 'apartment' | 'lodge' | 'heritage',
+      location: `${p.city}, ${p.country}`,
+      image: p.cover_image || '/placeholder.svg',
+      rating: p.rating || 0,
+      reviewCount: p.review_count || 0,
+      priceFrom: p.room_types?.[0]?.base_price || 0
+    })),
+    ...staticProperties.map(p => ({
+      id: p.id,
+      slug: p.slug,
+      name: p.name,
+      type: p.type,
+      location: p.location,
+      image: p.image,
+      rating: p.rating,
+      reviewCount: p.reviewCount,
+      priceFrom: p.priceFrom
+    }))
+  ];
+
+  // Filter properties
+  const filteredProperties = combinedProperties.filter(property => {
+    const matchesQuery = !query ||
+      property.name.toLowerCase().includes(query.toLowerCase()) ||
+      property.location.toLowerCase().includes(query.toLowerCase());
+    const matchesType = selectedType === 'all' || property.type === selectedType;
+    const matchesPrice = property.priceFrom >= priceRange[0] && property.priceFrom <= priceRange[1];
+    return matchesQuery && matchesType && matchesPrice;
+  });
 
   return (
     <div className="min-h-screen bg-background">
@@ -30,7 +110,7 @@ const Properties = () => {
               {query ? `Properties in "${query}"` : 'All Properties'}
             </h1>
             <p className="text-body text-muted-foreground">
-              {filteredProperties.length} properties available
+              {loading ? 'Loading...' : `${filteredProperties.length} properties available`}
             </p>
           </div>
         </section>
@@ -99,57 +179,72 @@ const Properties = () => {
         {/* Results Grid */}
         <section className="py-12">
           <div className="container mx-auto px-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-              {filteredProperties.map((property, index) => (
-                <Link
-                  key={property.id}
-                  to={`/property/${property.slug}`}
-                  className="group bg-card rounded-2xl overflow-hidden shadow-soft hover-lift animate-fade-in-up"
-                  style={{ animationDelay: `${index * 50}ms` }}
-                >
-                  <div className="relative image-zoom aspect-[4/3]">
-                    <img src={property.image} alt={property.name} className="w-full h-full object-cover" />
-                    <button 
-                      className="absolute top-3 right-3 w-9 h-9 rounded-full bg-background/80 backdrop-blur-sm flex items-center justify-center"
-                      onClick={(e) => e.preventDefault()}
-                    >
-                      <Heart className="w-4 h-4 text-muted-foreground" />
-                    </button>
-                    <span className="absolute top-3 left-3 px-3 py-1 text-xs font-medium rounded-full bg-primary/90 text-primary-foreground capitalize">
-                      {property.type}
-                    </span>
-                  </div>
-
-                  <div className="p-5 space-y-3">
-                    <div className="flex items-center gap-1 text-muted-foreground">
-                      <MapPin className="w-3.5 h-3.5" />
-                      <span className="text-xs truncate">{property.location}</span>
-                    </div>
-
-                    <h3 className="heading-card text-foreground group-hover:text-primary transition-colors line-clamp-1">
-                      {property.name}
-                    </h3>
-
-                    <div className="flex items-center gap-2">
-                      <div className="flex items-center gap-1 text-gold">
-                        <Star className="w-4 h-4 fill-current" />
-                        <span className="text-sm font-semibold">{property.rating}</span>
-                      </div>
-                      <span className="text-xs text-muted-foreground">({property.reviewCount})</span>
-                    </div>
-
-                    <div className="pt-3 border-t border-border flex items-end justify-between">
-                      <div>
-                        <span className="text-xl font-serif font-semibold text-primary">
-                          ₹{property.priceFrom.toLocaleString()}
-                        </span>
-                        <span className="text-sm text-muted-foreground">/night</span>
-                      </div>
+            {loading ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                {[1, 2, 3, 4].map((i) => (
+                  <div key={i} className="bg-card rounded-2xl overflow-hidden shadow-soft animate-pulse">
+                    <div className="aspect-[4/3] bg-muted" />
+                    <div className="p-5 space-y-3">
+                      <div className="h-4 bg-muted rounded w-1/2" />
+                      <div className="h-5 bg-muted rounded w-3/4" />
+                      <div className="h-4 bg-muted rounded w-1/4" />
                     </div>
                   </div>
-                </Link>
-              ))}
-            </div>
+                ))}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                {filteredProperties.map((property, index) => (
+                  <Link
+                    key={property.id}
+                    to={`/property/${property.slug}`}
+                    className="group bg-card rounded-2xl overflow-hidden shadow-soft hover-lift animate-fade-in-up"
+                    style={{ animationDelay: `${index * 50}ms` }}
+                  >
+                    <div className="relative image-zoom aspect-[4/3]">
+                      <img src={property.image} alt={property.name} className="w-full h-full object-cover" />
+                      <button 
+                        className="absolute top-3 right-3 w-9 h-9 rounded-full bg-background/80 backdrop-blur-sm flex items-center justify-center"
+                        onClick={(e) => e.preventDefault()}
+                      >
+                        <Heart className="w-4 h-4 text-muted-foreground" />
+                      </button>
+                      <span className="absolute top-3 left-3 px-3 py-1 text-xs font-medium rounded-full bg-primary/90 text-primary-foreground capitalize">
+                        {property.type}
+                      </span>
+                    </div>
+
+                    <div className="p-5 space-y-3">
+                      <div className="flex items-center gap-1 text-muted-foreground">
+                        <MapPin className="w-3.5 h-3.5" />
+                        <span className="text-xs truncate">{property.location}</span>
+                      </div>
+
+                      <h3 className="heading-card text-foreground group-hover:text-primary transition-colors line-clamp-1">
+                        {property.name}
+                      </h3>
+
+                      <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-1 text-gold">
+                          <Star className="w-4 h-4 fill-current" />
+                          <span className="text-sm font-semibold">{property.rating}</span>
+                        </div>
+                        <span className="text-xs text-muted-foreground">({property.reviewCount})</span>
+                      </div>
+
+                      <div className="pt-3 border-t border-border flex items-end justify-between">
+                        <div>
+                          <span className="text-xl font-serif font-semibold text-primary">
+                            ₹{property.priceFrom.toLocaleString()}
+                          </span>
+                          <span className="text-sm text-muted-foreground">/night</span>
+                        </div>
+                      </div>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
           </div>
         </section>
       </main>
