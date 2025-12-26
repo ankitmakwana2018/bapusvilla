@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
@@ -9,14 +9,152 @@ import { RoomCard } from '@/components/property-detail/RoomCard';
 import { BookingWidget } from '@/components/property-detail/BookingWidget';
 import { ChevronLeft, Share2, Heart } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { getPropertyBySlug, type Room } from '@/data/properties';
+import { getPropertyBySlug, type Property, type Room } from '@/data/properties';
+import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const PropertyDetail = () => {
   const { slug } = useParams<{ slug: string }>();
-  const property = getPropertyBySlug(slug || '');
+  const [property, setProperty] = useState<Property | null>(null);
+  const [loading, setLoading] = useState(true);
   const [selectedRoom, setSelectedRoom] = useState<Room | null>(null);
   const [isFavorite, setIsFavorite] = useState(false);
+
+  useEffect(() => {
+    const fetchProperty = async () => {
+      if (!slug) {
+        setLoading(false);
+        return;
+      }
+
+      try {
+        // First try to fetch from Supabase by ID
+        const { data, error } = await supabase
+          .from('properties')
+          .select(`
+            id,
+            name,
+            description,
+            city,
+            country,
+            address,
+            property_type,
+            rating,
+            review_count,
+            cover_image,
+            is_published,
+            property_images(image_url, display_order),
+            property_amenities(amenities(name)),
+            room_types(
+              id,
+              name,
+              description,
+              image_url,
+              base_price,
+              max_occupancy,
+              bed_type,
+              room_size
+            )
+          `)
+          .eq('id', slug)
+          .single();
+
+        if (!error && data) {
+          // Map Supabase data to Property format
+          const images = [
+            data.cover_image,
+            ...(data.property_images?.sort((a: any, b: any) => (a.display_order || 0) - (b.display_order || 0)).map((img: any) => img.image_url) || [])
+          ].filter(Boolean) as string[];
+
+          const amenities = data.property_amenities?.map((pa: any) => pa.amenities?.name).filter(Boolean) || [];
+
+          const rooms: Room[] = data.room_types?.map((rt: any) => ({
+            id: rt.id,
+            name: rt.name,
+            description: rt.description || '',
+            image: rt.image_url || '/placeholder.svg',
+            price: rt.base_price,
+            maxGuests: rt.max_occupancy,
+            beds: 1,
+            baths: 1,
+            size: parseInt(rt.room_size) || 400,
+            amenities: ['Free WiFi', 'AC', 'Breakfast'],
+          })) || [];
+
+          const mappedProperty: Property = {
+            id: data.id,
+            slug: data.id,
+            name: data.name,
+            type: data.property_type as any,
+            description: data.description || '',
+            shortDescription: data.description?.substring(0, 100) || '',
+            location: `${data.address}, ${data.city}`,
+            city: data.city,
+            state: data.country,
+            image: data.cover_image || '/placeholder.svg',
+            images: images.length > 0 ? images : ['/placeholder.svg'],
+            rating: data.rating || 4.5,
+            reviewCount: data.review_count || 0,
+            priceFrom: rooms[0]?.price || 5000,
+            amenities: amenities.length > 0 ? amenities : ['Free WiFi', 'Parking', 'AC'],
+            highlights: ['Great Location', 'Excellent Service'],
+            rooms: rooms.length > 0 ? rooms : [{
+              id: 'default',
+              name: 'Standard Room',
+              description: 'Comfortable room with all amenities',
+              image: '/placeholder.svg',
+              price: 5000,
+              maxGuests: 2,
+              beds: 1,
+              baths: 1,
+              size: 400,
+              amenities: ['Free WiFi', 'AC'],
+            }],
+            featured: false,
+            verified: true,
+          };
+
+          setProperty(mappedProperty);
+        } else {
+          // Fallback to static data by slug
+          const staticProperty = getPropertyBySlug(slug);
+          setProperty(staticProperty || null);
+        }
+      } catch (error) {
+        console.error('Error fetching property:', error);
+        // Fallback to static data
+        const staticProperty = getPropertyBySlug(slug);
+        setProperty(staticProperty || null);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchProperty();
+  }, [slug]);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Header />
+        <main className="pt-24">
+          <div className="container mx-auto px-4 py-8">
+            <Skeleton className="h-96 w-full rounded-2xl mb-8" />
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+              <div className="lg:col-span-2 space-y-6">
+                <Skeleton className="h-8 w-1/2" />
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-3/4" />
+              </div>
+              <Skeleton className="h-64 w-full" />
+            </div>
+          </div>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
 
   if (!property) {
     return (
@@ -57,7 +195,6 @@ const PropertyDetail = () => {
   const handleSelectRoom = (room: Room) => {
     setSelectedRoom(room);
     toast.success(`${room.name} selected`);
-    // Scroll to booking widget on mobile
     const widget = document.getElementById('booking-widget');
     if (widget && window.innerWidth < 1024) {
       widget.scrollIntoView({ behavior: 'smooth' });
