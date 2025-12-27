@@ -14,6 +14,7 @@ import About from "./pages/About";
 import Booking from "./pages/Booking";
 import Auth from "./pages/Auth";
 import ListProperty from "./pages/ListProperty";
+import MyBookings from "./pages/MyBookings";
 import NotFound from "./pages/NotFound";
 import { AdminLayout } from "./components/admin/AdminLayout";
 import AdminDashboard from "./pages/admin/AdminDashboard";
@@ -46,6 +47,7 @@ const App = () => (
             <Route path="/booking" element={<Booking />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/list-property" element={<ListProperty />} />
+            <Route path="/my-bookings" element={<MyBookings />} />
             
             {/* Admin Routes */}
             <Route path="/admin" element={<AdminLayout />}>
