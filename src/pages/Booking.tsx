@@ -79,12 +79,31 @@ const Booking = () => {
       }
 
       try {
-        // Fetch property by slug (name)
-        const { data: propertyData, error: propertyError } = await supabase
-          .from('properties')
-          .select('id, name, city, address, cover_image')
-          .ilike('name', propertySlug.replace(/-/g, ' '))
-          .maybeSingle();
+        // First try to fetch property by ID (UUID format)
+        let propertyData = null;
+        let propertyError = null;
+        
+        // Check if it's a UUID (Supabase ID)
+        const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(propertySlug);
+        
+        if (isUUID) {
+          const result = await supabase
+            .from('properties')
+            .select('id, name, city, address, cover_image')
+            .eq('id', propertySlug)
+            .maybeSingle();
+          propertyData = result.data;
+          propertyError = result.error;
+        } else {
+          // Fallback: try to match by name (for static properties)
+          const result = await supabase
+            .from('properties')
+            .select('id, name, city, address, cover_image')
+            .ilike('name', propertySlug.replace(/-/g, ' '))
+            .maybeSingle();
+          propertyData = result.data;
+          propertyError = result.error;
+        }
 
         if (propertyError) throw propertyError;
         
