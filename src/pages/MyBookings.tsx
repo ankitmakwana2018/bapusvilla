@@ -28,6 +28,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
@@ -65,6 +75,9 @@ const MyBookings = () => {
   const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
   const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
   const [processingPayment, setProcessingPayment] = useState(false);
+  const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
+  const [bookingToCancel, setBookingToCancel] = useState<Booking | null>(null);
+  const [cancellingBooking, setCancellingBooking] = useState(false);
   const [cardDetails, setCardDetails] = useState({
     cardNumber: '',
     expiry: '',
@@ -157,6 +170,39 @@ const MyBookings = () => {
   const handlePayNow = (booking: Booking) => {
     setSelectedBooking(booking);
     setPaymentDialogOpen(true);
+  };
+
+  const handleCancelClick = (booking: Booking) => {
+    setBookingToCancel(booking);
+    setCancelDialogOpen(true);
+  };
+
+  const handleCancelBooking = async () => {
+    if (!bookingToCancel) return;
+
+    setCancellingBooking(true);
+
+    try {
+      const { error } = await supabase
+        .from('bookings')
+        .update({ status: 'cancelled' })
+        .eq('id', bookingToCancel.id);
+
+      if (error) throw error;
+
+      setBookings(prev =>
+        prev.map(b => b.id === bookingToCancel.id ? { ...b, status: 'cancelled' } : b)
+      );
+
+      toast.success('Booking cancelled successfully');
+      setCancelDialogOpen(false);
+      setBookingToCancel(null);
+    } catch (error) {
+      console.error('Error cancelling booking:', error);
+      toast.error('Failed to cancel booking. Please try again.');
+    } finally {
+      setCancellingBooking(false);
+    }
   };
 
   const handleProcessPayment = async () => {
@@ -332,9 +378,19 @@ const MyBookings = () => {
                         )}
 
                         {booking.status === 'pending' && (
-                          <p className="text-sm text-muted-foreground italic">
-                            Awaiting confirmation from property owner
-                          </p>
+                          <div className="flex items-center gap-3">
+                            <p className="text-sm text-muted-foreground italic">
+                              Awaiting confirmation
+                            </p>
+                            <Button 
+                              variant="destructive" 
+                              size="sm"
+                              onClick={() => handleCancelClick(booking)}
+                            >
+                              <XCircle className="w-4 h-4 mr-1" />
+                              Cancel
+                            </Button>
+                          </div>
                         )}
 
                         {booking.status === 'completed' && (
@@ -436,6 +492,30 @@ const MyBookings = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Cancel Booking Confirmation Dialog */}
+      <AlertDialog open={cancelDialogOpen} onOpenChange={setCancelDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Cancel Booking</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to cancel your booking at{' '}
+              <span className="font-semibold">{bookingToCancel?.property_name}</span>?
+              This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={cancellingBooking}>Keep Booking</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleCancelBooking}
+              disabled={cancellingBooking}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {cancellingBooking ? 'Cancelling...' : 'Yes, Cancel Booking'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <Footer />
     </div>
