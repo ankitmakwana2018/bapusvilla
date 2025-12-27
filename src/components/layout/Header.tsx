@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { Menu, X, User, Heart, LayoutDashboard, CalendarCheck } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Menu, X, User, Heart, LayoutDashboard, CalendarCheck, LogOut } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useAuthOptional } from '@/contexts/AuthContext';
+import { toast } from 'sonner';
 
 const navItems = [
   { label: 'Properties', href: '/properties' },
@@ -16,8 +17,15 @@ export const Header = () => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const location = useLocation();
-  const { user, isAdmin, isPropertyOwner } = useAuthOptional();
+  const navigate = useNavigate();
+  const { user, isAdmin, isPropertyOwner, signOut } = useAuthOptional();
 
+  const handleSignOut = async () => {
+    await signOut();
+    toast.success('Signed out successfully');
+    navigate('/');
+    setIsMobileMenuOpen(false);
+  };
 
   useEffect(() => {
     const handleScroll = () => {
@@ -121,6 +129,17 @@ export const Header = () => {
                   Dashboard
                 </Link>
               </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className={cn(
+                  'rounded-full',
+                  isScrolled ? 'text-foreground hover:bg-muted' : 'text-primary-foreground hover:bg-primary-foreground/10'
+                )}
+                onClick={handleSignOut}
+              >
+                <LogOut className="w-5 h-5" />
+              </Button>
             </>
           ) : (
             <>
@@ -135,6 +154,19 @@ export const Header = () => {
                   asChild
                 >
                   <Link to="/auth"><User className="w-5 h-5" /></Link>
+                </Button>
+              )}
+              {isLoggedIn && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className={cn(
+                    'rounded-full',
+                    isScrolled ? 'text-foreground hover:bg-muted' : 'text-primary-foreground hover:bg-primary-foreground/10'
+                  )}
+                  onClick={handleSignOut}
+                >
+                  <LogOut className="w-5 h-5" />
                 </Button>
               )}
               <Button
@@ -198,26 +230,46 @@ export const Header = () => {
 
           <div className="pt-4 border-t border-border flex flex-col gap-3">
             {showDashboard ? (
-              <Button variant="default" size="lg" className="w-full" asChild>
-                <Link to="/admin" onClick={() => setIsMobileMenuOpen(false)}>
-                  <LayoutDashboard className="w-4 h-4 mr-2" />
-                  Dashboard
-                </Link>
-              </Button>
-            ) : (
-              <div className="flex gap-3">
-                {!isLoggedIn && (
-                  <Button variant="outline" size="lg" className="flex-1" asChild>
-                    <Link to="/auth" onClick={() => setIsMobileMenuOpen(false)}>
-                      Sign In
-                    </Link>
-                  </Button>
-                )}
-                <Button variant="default" size="lg" className={isLoggedIn ? 'w-full' : 'flex-1'} asChild>
-                  <Link to="/auth?type=owner" onClick={() => setIsMobileMenuOpen(false)}>
-                    List Property
+              <>
+                <Button variant="default" size="lg" className="w-full" asChild>
+                  <Link to="/admin" onClick={() => setIsMobileMenuOpen(false)}>
+                    <LayoutDashboard className="w-4 h-4 mr-2" />
+                    Dashboard
                   </Link>
                 </Button>
+                <Button variant="outline" size="lg" className="w-full" onClick={handleSignOut}>
+                  <LogOut className="w-4 h-4 mr-2" />
+                  Sign Out
+                </Button>
+              </>
+            ) : (
+              <div className="flex flex-col gap-3">
+                {!isLoggedIn ? (
+                  <div className="flex gap-3">
+                    <Button variant="outline" size="lg" className="flex-1" asChild>
+                      <Link to="/auth" onClick={() => setIsMobileMenuOpen(false)}>
+                        Sign In
+                      </Link>
+                    </Button>
+                    <Button variant="default" size="lg" className="flex-1" asChild>
+                      <Link to="/auth?type=owner" onClick={() => setIsMobileMenuOpen(false)}>
+                        List Property
+                      </Link>
+                    </Button>
+                  </div>
+                ) : (
+                  <>
+                    <Button variant="default" size="lg" className="w-full" asChild>
+                      <Link to="/auth?type=owner" onClick={() => setIsMobileMenuOpen(false)}>
+                        List Property
+                      </Link>
+                    </Button>
+                    <Button variant="outline" size="lg" className="w-full" onClick={handleSignOut}>
+                      <LogOut className="w-4 h-4 mr-2" />
+                      Sign Out
+                    </Button>
+                  </>
+                )}
               </div>
             )}
           </div>
