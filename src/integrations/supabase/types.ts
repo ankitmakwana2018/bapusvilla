@@ -45,6 +45,7 @@ export type Database = {
           guest_phone: string | null
           guests_count: number
           id: string
+          payment_status: string
           property_id: string
           room_type_id: string
           special_requests: string | null
@@ -62,6 +63,7 @@ export type Database = {
           guest_phone?: string | null
           guests_count?: number
           id?: string
+          payment_status?: string
           property_id: string
           room_type_id: string
           special_requests?: string | null
@@ -79,6 +81,7 @@ export type Database = {
           guest_phone?: string | null
           guests_count?: number
           id?: string
+          payment_status?: string
           property_id?: string
           room_type_id?: string
           special_requests?: string | null
