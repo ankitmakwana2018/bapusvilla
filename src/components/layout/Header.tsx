@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Menu, X, User, Heart, LayoutDashboard } from 'lucide-react';
+import { Menu, X, User, Heart, LayoutDashboard, CalendarCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useAuthOptional } from '@/contexts/AuthContext';
@@ -28,6 +28,7 @@ export const Header = () => {
   }, []);
 
   const showDashboard = user && (isAdmin || isPropertyOwner);
+  const isLoggedIn = !!user;
 
   return (
     <header
@@ -79,30 +80,63 @@ export const Header = () => {
             <Heart className="w-5 h-5" />
           </Button>
           
-          {showDashboard ? (
+          {isLoggedIn && !showDashboard && (
             <Button
-              variant={isScrolled ? 'outline' : 'hero'}
-              size="lg"
+              variant="ghost"
+              size="sm"
+              className={cn(
+                isScrolled ? 'text-foreground hover:bg-muted' : 'text-primary-foreground hover:bg-primary-foreground/10'
+              )}
               asChild
             >
-              <Link to="/admin">
-                <LayoutDashboard className="w-4 h-4 mr-2" />
-                Dashboard
+              <Link to="/my-bookings">
+                <CalendarCheck className="w-4 h-4 mr-2" />
+                My Bookings
               </Link>
             </Button>
-          ) : (
+          )}
+
+          {showDashboard ? (
             <>
               <Button
                 variant="ghost"
-                size="icon"
+                size="sm"
                 className={cn(
-                  'rounded-full',
                   isScrolled ? 'text-foreground hover:bg-muted' : 'text-primary-foreground hover:bg-primary-foreground/10'
                 )}
                 asChild
               >
-                <Link to="/auth"><User className="w-5 h-5" /></Link>
+                <Link to="/my-bookings">
+                  <CalendarCheck className="w-4 h-4 mr-2" />
+                  My Bookings
+                </Link>
               </Button>
+              <Button
+                variant={isScrolled ? 'outline' : 'hero'}
+                size="lg"
+                asChild
+              >
+                <Link to="/admin">
+                  <LayoutDashboard className="w-4 h-4 mr-2" />
+                  Dashboard
+                </Link>
+              </Button>
+            </>
+          ) : (
+            <>
+              {!isLoggedIn && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className={cn(
+                    'rounded-full',
+                    isScrolled ? 'text-foreground hover:bg-muted' : 'text-primary-foreground hover:bg-primary-foreground/10'
+                  )}
+                  asChild
+                >
+                  <Link to="/auth"><User className="w-5 h-5" /></Link>
+                </Button>
+              )}
               <Button
                 variant={isScrolled ? 'default' : 'hero'}
                 size="lg"
@@ -147,27 +181,44 @@ export const Header = () => {
               {item.label}
             </Link>
           ))}
-          <div className="pt-4 border-t border-border flex gap-3">
+          
+          {isLoggedIn && (
+            <Link
+              to="/my-bookings"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className={cn(
+                'text-lg font-medium py-2 transition-colors hover:text-primary flex items-center gap-2',
+                location.pathname === '/my-bookings' ? 'text-primary' : 'text-foreground'
+              )}
+            >
+              <CalendarCheck className="w-5 h-5" />
+              My Bookings
+            </Link>
+          )}
+
+          <div className="pt-4 border-t border-border flex flex-col gap-3">
             {showDashboard ? (
-              <Button variant="default" size="lg" className="flex-1" asChild>
+              <Button variant="default" size="lg" className="w-full" asChild>
                 <Link to="/admin" onClick={() => setIsMobileMenuOpen(false)}>
                   <LayoutDashboard className="w-4 h-4 mr-2" />
                   Dashboard
                 </Link>
               </Button>
             ) : (
-              <>
-                <Button variant="outline" size="lg" className="flex-1" asChild>
-                  <Link to="/auth" onClick={() => setIsMobileMenuOpen(false)}>
-                    Sign In
-                  </Link>
-                </Button>
-                <Button variant="default" size="lg" className="flex-1" asChild>
+              <div className="flex gap-3">
+                {!isLoggedIn && (
+                  <Button variant="outline" size="lg" className="flex-1" asChild>
+                    <Link to="/auth" onClick={() => setIsMobileMenuOpen(false)}>
+                      Sign In
+                    </Link>
+                  </Button>
+                )}
+                <Button variant="default" size="lg" className={isLoggedIn ? 'w-full' : 'flex-1'} asChild>
                   <Link to="/auth?type=owner" onClick={() => setIsMobileMenuOpen(false)}>
                     List Property
                   </Link>
                 </Button>
-              </>
+              </div>
             )}
           </div>
         </nav>
