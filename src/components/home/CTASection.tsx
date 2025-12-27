@@ -23,7 +23,7 @@ export const CTASection = () => {
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <Button variant="hero" size="xl" asChild>
-              <Link to="/booking">
+              <Link to="/properties">
                 Book Your Stay
                 <ArrowRight className="w-5 h-5 ml-2" />
               </Link>
