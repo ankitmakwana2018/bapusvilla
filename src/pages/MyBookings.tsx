@@ -15,7 +15,8 @@ import {
   Clock, 
   XCircle,
   Building,
-  Bed
+  Bed,
+  Banknote
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -50,6 +51,7 @@ interface Booking {
   guests_count: number;
   total_amount: number;
   status: string;
+  payment_status: string;
   guest_name: string;
   guest_email: string;
   guest_phone: string | null;
@@ -111,6 +113,7 @@ const MyBookings = () => {
           guests_count,
           total_amount,
           status,
+          payment_status,
           guest_name,
           guest_email,
           guest_phone,
@@ -133,6 +136,7 @@ const MyBookings = () => {
         guests_count: b.guests_count,
         total_amount: Number(b.total_amount),
         status: b.status,
+        payment_status: b.payment_status,
         guest_name: b.guest_name,
         guest_email: b.guest_email,
         guest_phone: b.guest_phone,
@@ -370,12 +374,6 @@ const MyBookings = () => {
                           </p>
                         </div>
 
-                        {booking.status === 'confirmed' && (
-                          <Button onClick={() => handlePayNow(booking)} className="gap-2">
-                            <CreditCard className="w-4 h-4" />
-                            Pay Now
-                          </Button>
-                        )}
 
                         {booking.status === 'pending' && (
                           <div className="flex items-center gap-3">
@@ -393,10 +391,24 @@ const MyBookings = () => {
                           </div>
                         )}
 
-                        {booking.status === 'completed' && (
+                        {booking.payment_status === 'paid' && (
+                          <Badge variant="default" className="gap-1 bg-green-600 hover:bg-green-700">
+                            <Banknote className="w-4 h-4" />
+                            Payment Received
+                          </Badge>
+                        )}
+
+                        {booking.status === 'confirmed' && booking.payment_status !== 'paid' && (
+                          <Button onClick={() => handlePayNow(booking)} className="gap-2">
+                            <CreditCard className="w-4 h-4" />
+                            Pay Now
+                          </Button>
+                        )}
+
+                        {booking.status === 'completed' && booking.payment_status !== 'paid' && (
                           <Badge variant="outline" className="gap-1">
                             <CheckCircle2 className="w-4 h-4 text-green-500" />
-                            Payment Complete
+                            Completed
                           </Badge>
                         )}
                       </div>

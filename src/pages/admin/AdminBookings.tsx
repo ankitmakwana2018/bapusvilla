@@ -22,6 +22,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { 
@@ -30,7 +31,8 @@ import {
   MoreHorizontal,
   CheckCircle,
   XCircle,
-  Clock
+  Clock,
+  Banknote
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -47,6 +49,7 @@ interface Booking {
   guests_count: number;
   total_amount: number;
   status: string;
+  payment_status: string;
   property_name: string;
   room_name: string;
 }
@@ -78,6 +81,7 @@ export default function AdminBookings() {
           guests_count,
           total_amount,
           status,
+          payment_status,
           properties!inner(name, owner_id),
           room_types!inner(name)
         `)
@@ -101,6 +105,7 @@ export default function AdminBookings() {
         guests_count: b.guests_count,
         total_amount: Number(b.total_amount),
         status: b.status,
+        payment_status: b.payment_status,
         property_name: (b.properties as any)?.name || 'Unknown',
         room_name: (b.room_types as any)?.name || 'Unknown'
       }));
@@ -133,6 +138,50 @@ export default function AdminBookings() {
     }
   };
 
+  const markPaymentReceived = async (booking: Booking) => {
+    try {
+      const { error } = await supabase
+        .from('bookings')
+        .update({ payment_status: 'paid' })
+        .eq('id', booking.id);
+
+      if (error) throw error;
+
+      // Send confirmation email
+      try {
+        const response = await supabase.functions.invoke('send-payment-confirmation', {
+          body: {
+            guestName: booking.guest_name,
+            guestEmail: booking.guest_email,
+            propertyName: booking.property_name,
+            roomName: booking.room_name,
+            checkIn: booking.check_in,
+            checkOut: booking.check_out,
+            totalAmount: booking.total_amount,
+            bookingId: booking.id
+          }
+        });
+
+        if (response.error) {
+          console.error('Error sending email:', response.error);
+          toast.warning('Payment marked as received but email notification failed');
+        } else {
+          toast.success('Payment received & confirmation email sent!');
+        }
+      } catch (emailError) {
+        console.error('Error sending email:', emailError);
+        toast.warning('Payment marked as received but email notification failed');
+      }
+
+      setBookings(prev => 
+        prev.map(b => b.id === booking.id ? { ...b, payment_status: 'paid' } : b)
+      );
+    } catch (error) {
+      console.error('Error updating payment status:', error);
+      toast.error('Failed to update payment status');
+    }
+  };
+
   const filteredBookings = bookings.filter(booking => {
     const matchesSearch = 
       booking.guest_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -149,7 +198,7 @@ export default function AdminBookings() {
     pending: bookings.filter(b => b.status === 'pending').length,
     confirmed: bookings.filter(b => b.status === 'confirmed').length,
     revenue: bookings
-      .filter(b => b.status === 'confirmed' || b.status === 'completed')
+      .filter(b => b.payment_status === 'paid')
       .reduce((sum, b) => sum + b.total_amount, 0)
   };
 
@@ -165,6 +214,23 @@ export default function AdminBookings() {
       <Badge variant={variant} className="gap-1">
         <Icon className="w-3 h-3" />
         {status}
+      </Badge>
+    );
+  };
+
+  const getPaymentBadge = (paymentStatus: string) => {
+    if (paymentStatus === 'paid') {
+      return (
+        <Badge variant="default" className="gap-1 bg-green-600 hover:bg-green-700">
+          <Banknote className="w-3 h-3" />
+          Paid
+        </Badge>
+      );
+    }
+    return (
+      <Badge variant="secondary" className="gap-1">
+        <Clock className="w-3 h-3" />
+        Pending
       </Badge>
     );
   };
@@ -202,7 +268,7 @@ export default function AdminBookings() {
         <Card>
           <CardContent className="pt-6">
             <div className="text-2xl font-serif font-semibold text-foreground">₹{stats.revenue.toLocaleString()}</div>
-            <p className="text-sm text-muted-foreground">Total Revenue</p>
+            <p className="text-sm text-muted-foreground">Paid Revenue</p>
           </CardContent>
         </Card>
       </div>
@@ -249,19 +315,20 @@ export default function AdminBookings() {
                 <TableHead>Guests</TableHead>
                 <TableHead>Amount</TableHead>
                 <TableHead>Status</TableHead>
+                <TableHead>Payment</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={8} className="text-center py-12">
+                  <TableCell colSpan={9} className="text-center py-12">
                     Loading...
                   </TableCell>
                 </TableRow>
               ) : filteredBookings.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={8} className="text-center py-12">
+                  <TableCell colSpan={9} className="text-center py-12">
                     <div className="flex flex-col items-center gap-4">
                       <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center">
                         <FileText className="w-8 h-8 text-muted-foreground" />
@@ -297,6 +364,7 @@ export default function AdminBookings() {
                     <TableCell>{booking.guests_count}</TableCell>
                     <TableCell className="font-medium">₹{booking.total_amount.toLocaleString()}</TableCell>
                     <TableCell>{getStatusBadge(booking.status)}</TableCell>
+                    <TableCell>{getPaymentBadge(booking.payment_status)}</TableCell>
                     <TableCell className="text-right">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
@@ -309,11 +377,11 @@ export default function AdminBookings() {
                             <>
                               <DropdownMenuItem onClick={() => updateBookingStatus(booking.id, 'confirmed')}>
                                 <CheckCircle className="w-4 h-4 mr-2" />
-                                Confirm
+                                Confirm Booking
                               </DropdownMenuItem>
                               <DropdownMenuItem onClick={() => updateBookingStatus(booking.id, 'cancelled')}>
                                 <XCircle className="w-4 h-4 mr-2" />
-                                Cancel
+                                Cancel Booking
                               </DropdownMenuItem>
                             </>
                           )}
@@ -322,6 +390,15 @@ export default function AdminBookings() {
                               <CheckCircle className="w-4 h-4 mr-2" />
                               Mark Completed
                             </DropdownMenuItem>
+                          )}
+                          {booking.payment_status !== 'paid' && booking.status !== 'cancelled' && (
+                            <>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem onClick={() => markPaymentReceived(booking)}>
+                                <Banknote className="w-4 h-4 mr-2" />
+                                Mark Payment Received (Cash)
+                              </DropdownMenuItem>
+                            </>
                           )}
                         </DropdownMenuContent>
                       </DropdownMenu>
