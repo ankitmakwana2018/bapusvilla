@@ -1,50 +1,223 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { Button } from '@/components/ui/button';
-import { CalendarDays, Users, ChevronDown, Check, Minus, Plus, ArrowRight } from 'lucide-react';
+import { CalendarDays, Users, Check, Minus, Plus, ArrowRight, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import roomDeluxe from '@/assets/room-deluxe.jpg';
-import roomSuite from '@/assets/room-suite.jpg';
-import roomFamily from '@/assets/room-family.jpg';
+import { useAuth } from '@/contexts/AuthContext';
+import { supabase } from '@/integrations/supabase/client';
+import { format, differenceInDays } from 'date-fns';
 
-const rooms = [
-  { id: 1, name: 'Deluxe Room', image: roomDeluxe, price: 8500, maxGuests: 2 },
-  { id: 2, name: 'Pool Suite', image: roomSuite, price: 15000, maxGuests: 4 },
-  { id: 3, name: 'Family Villa', image: roomFamily, price: 25000, maxGuests: 8 },
-];
+interface RoomType {
+  id: string;
+  name: string;
+  base_price: number;
+  max_occupancy: number;
+  image_url: string | null;
+  description: string | null;
+}
+
+interface Property {
+  id: string;
+  name: string;
+  city: string;
+  address: string;
+  cover_image: string | null;
+}
 
 const Booking = () => {
   const { toast } = useToast();
+  const navigate = useNavigate();
+  const { user, loading: authLoading } = useAuth();
+  const [searchParams] = useSearchParams();
+  
   const [step, setStep] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [property, setProperty] = useState<Property | null>(null);
+  const [roomTypes, setRoomTypes] = useState<RoomType[]>([]);
+  const [selectedRoom, setSelectedRoom] = useState<RoomType | null>(null);
+  
+  // Get params from URL
+  const propertySlug = searchParams.get('property');
+  const roomId = searchParams.get('room');
+  const initialCheckIn = searchParams.get('checkIn') || '';
+  const initialCheckOut = searchParams.get('checkOut') || '';
+  const initialGuests = parseInt(searchParams.get('guests') || '2');
+
   const [formData, setFormData] = useState({
-    checkIn: '',
-    checkOut: '',
-    adults: 2,
+    checkIn: initialCheckIn,
+    checkOut: initialCheckOut,
+    adults: initialGuests,
     children: 0,
-    selectedRoom: null as number | null,
     firstName: '',
     lastName: '',
-    email: '',
+    email: user?.email || '',
     phone: '',
     specialRequests: '',
   });
 
+  // Redirect if not logged in
+  useEffect(() => {
+    if (!authLoading && !user) {
+      toast({
+        title: 'Please sign in',
+        description: 'You need to be logged in to make a booking.',
+        variant: 'destructive',
+      });
+      navigate('/auth');
+    }
+  }, [user, authLoading, navigate, toast]);
+
+  // Fetch property and room data
+  useEffect(() => {
+    const fetchData = async () => {
+      if (!propertySlug) {
+        setLoading(false);
+        return;
+      }
+
+      try {
+        // Fetch property by slug (name)
+        const { data: propertyData, error: propertyError } = await supabase
+          .from('properties')
+          .select('id, name, city, address, cover_image')
+          .ilike('name', propertySlug.replace(/-/g, ' '))
+          .maybeSingle();
+
+        if (propertyError) throw propertyError;
+        
+        if (propertyData) {
+          setProperty(propertyData);
+          
+          // Fetch room types for this property
+          const { data: roomsData, error: roomsError } = await supabase
+            .from('room_types')
+            .select('*')
+            .eq('property_id', propertyData.id);
+
+          if (roomsError) throw roomsError;
+          
+          setRoomTypes(roomsData || []);
+          
+          // Pre-select room if roomId is provided
+          if (roomId) {
+            const preSelectedRoom = roomsData?.find(r => r.id === roomId);
+            if (preSelectedRoom) {
+              setSelectedRoom(preSelectedRoom);
+              setStep(3); // Skip to details step if room is pre-selected
+            }
+          }
+        }
+      } catch (error) {
+        console.error('Error fetching data:', error);
+        toast({
+          title: 'Error',
+          description: 'Failed to load booking details.',
+          variant: 'destructive',
+        });
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchData();
+  }, [propertySlug, roomId, toast]);
+
+  // Update email when user loads
+  useEffect(() => {
+    if (user?.email && !formData.email) {
+      setFormData(prev => ({ ...prev, email: user.email || '' }));
+    }
+  }, [user]);
+
   const totalNights = formData.checkIn && formData.checkOut
-    ? Math.ceil((new Date(formData.checkOut).getTime() - new Date(formData.checkIn).getTime()) / (1000 * 60 * 60 * 24))
+    ? differenceInDays(new Date(formData.checkOut), new Date(formData.checkIn))
     : 0;
 
-  const selectedRoomData = rooms.find((r) => r.id === formData.selectedRoom);
-  const totalPrice = selectedRoomData ? selectedRoomData.price * totalNights : 0;
+  const roomPrice = selectedRoom?.base_price || 0;
+  const subtotal = roomPrice * totalNights;
+  const taxes = Math.round(subtotal * 0.18);
+  const totalPrice = subtotal + taxes;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    toast({
-      title: 'Booking Request Submitted!',
-      description: "We'll confirm your reservation within 2 hours. Check your email for details.",
-    });
+    
+    if (!user || !property || !selectedRoom) {
+      toast({
+        title: 'Error',
+        description: 'Missing required booking information.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setSubmitting(true);
+
+    try {
+      const { error } = await supabase.from('bookings').insert({
+        user_id: user.id,
+        property_id: property.id,
+        room_type_id: selectedRoom.id,
+        check_in: formData.checkIn,
+        check_out: formData.checkOut,
+        guests_count: formData.adults + formData.children,
+        guest_name: `${formData.firstName} ${formData.lastName}`,
+        guest_email: formData.email,
+        guest_phone: formData.phone || null,
+        special_requests: formData.specialRequests || null,
+        total_amount: totalPrice,
+        status: 'pending',
+      });
+
+      if (error) throw error;
+
+      toast({
+        title: 'Booking Submitted!',
+        description: "Your booking request has been submitted. We'll confirm it shortly.",
+      });
+      
+      navigate('/my-bookings');
+    } catch (error: any) {
+      console.error('Booking error:', error);
+      toast({
+        title: 'Booking Failed',
+        description: error.message || 'Failed to submit booking. Please try again.',
+        variant: 'destructive',
+      });
+    } finally {
+      setSubmitting(false);
+    }
   };
+
+  if (authLoading || loading) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Header />
+        <main className="pt-24 pb-16 flex items-center justify-center min-h-[60vh]">
+          <Loader2 className="w-8 h-8 animate-spin text-primary" />
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
+  if (!property) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Header />
+        <main className="pt-24 pb-16">
+          <div className="container mx-auto px-4 text-center py-20">
+            <h1 className="heading-section text-foreground mb-4">Property Not Found</h1>
+            <p className="text-muted-foreground mb-8">Please select a property to book.</p>
+            <Button onClick={() => navigate('/properties')}>Browse Properties</Button>
+          </div>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -55,9 +228,10 @@ const Booking = () => {
           {/* Page Header */}
           <div className="text-center py-12">
             <span className="text-label text-primary mb-4 block">Reserve Your Stay</span>
-            <h1 className="heading-section text-foreground mb-6">
-              Book Your Dream Villa
+            <h1 className="heading-section text-foreground mb-2">
+              {property.name}
             </h1>
+            <p className="text-muted-foreground">{property.city}</p>
           </div>
 
           {/* Progress Steps */}
@@ -134,6 +308,7 @@ const Booking = () => {
                     </div>
                     <div className="flex items-center gap-3">
                       <button
+                        type="button"
                         onClick={() => setFormData({ ...formData, adults: Math.max(1, formData.adults - 1) })}
                         className="w-8 h-8 rounded-full bg-background border border-input flex items-center justify-center hover:border-primary transition-colors"
                       >
@@ -141,6 +316,7 @@ const Booking = () => {
                       </button>
                       <span className="w-8 text-center font-medium">{formData.adults}</span>
                       <button
+                        type="button"
                         onClick={() => setFormData({ ...formData, adults: Math.min(12, formData.adults + 1) })}
                         className="w-8 h-8 rounded-full bg-background border border-input flex items-center justify-center hover:border-primary transition-colors"
                       >
@@ -155,6 +331,7 @@ const Booking = () => {
                     </div>
                     <div className="flex items-center gap-3">
                       <button
+                        type="button"
                         onClick={() => setFormData({ ...formData, children: Math.max(0, formData.children - 1) })}
                         className="w-8 h-8 rounded-full bg-background border border-input flex items-center justify-center hover:border-primary transition-colors"
                       >
@@ -162,6 +339,7 @@ const Booking = () => {
                       </button>
                       <span className="w-8 text-center font-medium">{formData.children}</span>
                       <button
+                        type="button"
                         onClick={() => setFormData({ ...formData, children: Math.min(6, formData.children + 1) })}
                         className="w-8 h-8 rounded-full bg-background border border-input flex items-center justify-center hover:border-primary transition-colors"
                       >
@@ -176,7 +354,7 @@ const Booking = () => {
                   size="lg"
                   className="w-full"
                   onClick={() => setStep(2)}
-                  disabled={!formData.checkIn || !formData.checkOut}
+                  disabled={!formData.checkIn || !formData.checkOut || totalNights <= 0}
                 >
                   Continue
                   <ArrowRight className="w-4 h-4 ml-2" />
@@ -188,7 +366,7 @@ const Booking = () => {
             {step === 2 && (
               <div className="space-y-6 animate-fade-in-up">
                 <div className="flex items-center justify-between">
-                  <h2 className="heading-card text-foreground">Choose Your Accommodation</h2>
+                  <h2 className="heading-card text-foreground">Choose Your Room</h2>
                   <button
                     onClick={() => setStep(1)}
                     className="text-sm text-primary hover:underline"
@@ -202,49 +380,66 @@ const Booking = () => {
                   {formData.children > 0 && `, ${formData.children} child${formData.children !== 1 ? 'ren' : ''}`}
                 </div>
 
-                <div className="grid gap-6">
-                  {rooms.map((room) => (
-                    <div
-                      key={room.id}
-                      onClick={() => setFormData({ ...formData, selectedRoom: room.id })}
-                      className={`flex flex-col md:flex-row bg-card rounded-2xl overflow-hidden shadow-soft cursor-pointer transition-all hover-lift ${
-                        formData.selectedRoom === room.id ? 'ring-2 ring-primary' : ''
-                      }`}
-                    >
-                      <div className="md:w-1/3 aspect-video md:aspect-auto">
-                        <img src={room.image} alt={room.name} className="w-full h-full object-cover" />
-                      </div>
-                      <div className="flex-1 p-6 flex flex-col justify-between">
-                        <div>
-                          <h3 className="heading-card text-foreground mb-2">{room.name}</h3>
-                          <p className="text-sm text-muted-foreground">Up to {room.maxGuests} guests</p>
+                {roomTypes.length === 0 ? (
+                  <div className="bg-card rounded-2xl p-8 text-center">
+                    <p className="text-muted-foreground">No rooms available for this property.</p>
+                  </div>
+                ) : (
+                  <div className="grid gap-6">
+                    {roomTypes.map((room) => (
+                      <div
+                        key={room.id}
+                        onClick={() => setSelectedRoom(room)}
+                        className={`flex flex-col md:flex-row bg-card rounded-2xl overflow-hidden shadow-soft cursor-pointer transition-all hover-lift ${
+                          selectedRoom?.id === room.id ? 'ring-2 ring-primary' : ''
+                        }`}
+                      >
+                        <div className="md:w-1/3 aspect-video md:aspect-auto">
+                          <img 
+                            src={room.image_url || '/placeholder.svg'} 
+                            alt={room.name} 
+                            className="w-full h-full object-cover" 
+                          />
                         </div>
-                        <div className="flex items-center justify-between mt-4">
+                        <div className="flex-1 p-6 flex flex-col justify-between">
                           <div>
-                            <span className="text-2xl font-serif font-semibold text-primary">
-                              ₹{(room.price * totalNights).toLocaleString()}
-                            </span>
-                            <span className="text-sm text-muted-foreground"> total</span>
+                            <h3 className="heading-card text-foreground mb-2">{room.name}</h3>
+                            <p className="text-sm text-muted-foreground">
+                              Up to {room.max_occupancy} guests
+                            </p>
+                            {room.description && (
+                              <p className="text-sm text-muted-foreground mt-2 line-clamp-2">
+                                {room.description}
+                              </p>
+                            )}
                           </div>
-                          <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center ${
-                            formData.selectedRoom === room.id
-                              ? 'bg-primary border-primary'
-                              : 'border-muted-foreground'
-                          }`}>
-                            {formData.selectedRoom === room.id && <Check className="w-4 h-4 text-primary-foreground" />}
+                          <div className="flex items-center justify-between mt-4">
+                            <div>
+                              <span className="text-2xl font-serif font-semibold text-primary">
+                                ₹{(room.base_price * totalNights).toLocaleString()}
+                              </span>
+                              <span className="text-sm text-muted-foreground"> total</span>
+                            </div>
+                            <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center ${
+                              selectedRoom?.id === room.id
+                                ? 'bg-primary border-primary'
+                                : 'border-muted-foreground'
+                            }`}>
+                              {selectedRoom?.id === room.id && <Check className="w-4 h-4 text-primary-foreground" />}
+                            </div>
                           </div>
                         </div>
                       </div>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                )}
 
                 <Button
                   variant="default"
                   size="lg"
                   className="w-full"
                   onClick={() => setStep(3)}
-                  disabled={!formData.selectedRoom}
+                  disabled={!selectedRoom}
                 >
                   Continue
                   <ArrowRight className="w-4 h-4 ml-2" />
@@ -316,8 +511,16 @@ const Booking = () => {
                   <h3 className="heading-card text-foreground mb-6">Booking Summary</h3>
                   <div className="space-y-4 mb-6">
                     <div className="flex justify-between">
-                      <span className="text-muted-foreground">{selectedRoomData?.name}</span>
-                      <span className="text-foreground">₹{selectedRoomData?.price.toLocaleString()}/night</span>
+                      <span className="text-muted-foreground">Property</span>
+                      <span className="text-foreground font-medium">{property.name}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Room</span>
+                      <span className="text-foreground">{selectedRoom?.name}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Price per night</span>
+                      <span className="text-foreground">₹{roomPrice.toLocaleString()}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Dates</span>
@@ -331,8 +534,16 @@ const Booking = () => {
                         {formData.adults + formData.children} guests
                       </span>
                     </div>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Subtotal ({totalNights} nights)</span>
+                      <span className="text-foreground">₹{subtotal.toLocaleString()}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Taxes & Fees (18%)</span>
+                      <span className="text-foreground">₹{taxes.toLocaleString()}</span>
+                    </div>
                     <div className="border-t border-border pt-4 flex justify-between">
-                      <span className="font-medium text-foreground">Total ({totalNights} nights)</span>
+                      <span className="font-medium text-foreground">Total</span>
                       <span className="text-2xl font-serif font-semibold text-primary">
                         ₹{totalPrice.toLocaleString()}
                       </span>
@@ -341,11 +552,30 @@ const Booking = () => {
                 </div>
 
                 <div className="flex gap-4">
-                  <Button variant="outline" size="lg" onClick={() => setStep(2)} className="flex-1">
+                  <Button 
+                    type="button"
+                    variant="outline" 
+                    size="lg" 
+                    onClick={() => setStep(2)} 
+                    className="flex-1"
+                  >
                     Back
                   </Button>
-                  <Button type="submit" variant="hero" size="lg" className="flex-1">
-                    Confirm Booking
+                  <Button 
+                    type="submit" 
+                    variant="default" 
+                    size="lg" 
+                    className="flex-1"
+                    disabled={submitting}
+                  >
+                    {submitting ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        Submitting...
+                      </>
+                    ) : (
+                      'Confirm Booking'
+                    )}
                   </Button>
                 </div>
               </form>
