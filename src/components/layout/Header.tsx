@@ -51,7 +51,7 @@ export const Header = () => {
       <div className="container mx-auto px-4 flex items-center justify-between">
         {/* Logo */}
         <Link to="/" className="flex items-center gap-2">
-          <img src={logo} alt="Bapus Villa" className="h-28 w-auto" />
+          <img src={logo} alt="BapusVilla" className="h-28 w-auto" />
         </Link>
 
         {/* Desktop Navigation */}

@@ -25,8 +25,8 @@ export default function AdminSettings() {
     smsNotifications: false,
     autoApproveBookings: false,
     requirePaymentUpfront: true,
-    siteName: "Bapu's Booking Pro",
-    supportEmail: 'support@bapusbooking.com',
+    siteName: "BapusVilla",
+    supportEmail: 'support@bapusvilla.com',
     currency: 'INR',
     timezone: 'Asia/Kolkata'
   });

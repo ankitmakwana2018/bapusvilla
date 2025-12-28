@@ -99,7 +99,7 @@ const handler = async (req: Request): Promise<Response> => {
             <p>We look forward to hosting you! If you have any questions, please don't hesitate to contact us.</p>
             
             <div class="footer">
-              <p>Thank you for choosing StayNest!</p>
+              <p>Thank you for choosing BapusVilla!</p>
               <p style="font-size: 12px; color: #999;">This is an automated email. Please do not reply directly to this message.</p>
             </div>
           </div>
@@ -115,7 +115,7 @@ const handler = async (req: Request): Promise<Response> => {
         Authorization: `Bearer ${RESEND_API_KEY}`,
       },
       body: JSON.stringify({
-        from: "StayNest <onboarding@resend.dev>",
+        from: "BapusVilla <onboarding@resend.dev>",
         to: [guestEmail],
         subject: "Payment Confirmed - Your Booking is Complete!",
         html: emailHtml,

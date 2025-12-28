@@ -48,9 +48,9 @@ export const properties: Property[] = [
   {
     id: '1',
     slug: 'bapus-villa-goa',
-    name: "Bapu's Villa",
+    name: "BapusVilla",
     type: 'villa',
-    description: 'Experience luxury living at Bapu\'s Villa, a stunning beachfront property in Goa. This exclusive villa offers breathtaking ocean views, private pool, and personalized butler service. Perfect for families and groups seeking an unforgettable vacation.',
+    description: 'Experience luxury living at BapusVilla, a stunning beachfront property in Goa. This exclusive villa offers breathtaking ocean views, private pool, and personalized butler service. Perfect for families and groups seeking an unforgettable vacation.',
     shortDescription: 'Luxury beachfront villa with private pool and ocean views',
     location: 'Candolim Beach, North Goa',
     city: 'Goa',

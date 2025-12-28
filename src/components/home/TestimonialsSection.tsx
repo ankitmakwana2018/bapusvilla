@@ -17,7 +17,7 @@ const testimonials = [
     location: 'Singapore',
     avatar: 'JE',
     rating: 5,
-    text: "We've stayed at many luxury resorts worldwide, but Bapu's Villa stands out. The attention to detail, the warm hospitality, and the stunning location make it truly special. The kids loved the pool!",
+    text: "We've stayed at many luxury resorts worldwide, but BapusVilla stands out. The attention to detail, the warm hospitality, and the stunning location make it truly special. The kids loved the pool!",
   },
   {
     id: 3,
@@ -61,7 +61,7 @@ export const TestimonialsSection = () => {
           </h2>
           <p className="text-accent-foreground/80">
             Don't just take our word for it. Hear from travelers who have experienced
-            the Bapu's Villa difference.
+            the BapusVilla difference.
           </p>
         </div>
 
