@@ -10,7 +10,7 @@ export const Footer = () => {
           {/* Brand */}
           <div className="space-y-4">
             <Link to="/" className="inline-block">
-              <img src={logo} alt="Bapus Villa" className="h-16 w-auto" />
+              <img src={logo} alt="Bapus Villa" className="h-24 w-auto" />
             </Link>
             <p className="text-accent-foreground/80 leading-relaxed">
               India's premier booking platform. Discover handpicked hotels, villas, 
