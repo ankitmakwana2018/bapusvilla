@@ -16,6 +16,9 @@ import Booking from "./pages/Booking";
 import Auth from "./pages/Auth";
 import ListProperty from "./pages/ListProperty";
 import MyBookings from "./pages/MyBookings";
+import TermsConditions from "./pages/TermsConditions";
+import PrivacyPolicy from "./pages/PrivacyPolicy";
+import CancellationRefund from "./pages/CancellationRefund";
 import NotFound from "./pages/NotFound";
 import { AdminLayout } from "./components/admin/AdminLayout";
 import AdminDashboard from "./pages/admin/AdminDashboard";
@@ -50,6 +53,9 @@ const App = () => (
             <Route path="/auth" element={<Auth />} />
             <Route path="/list-property" element={<ListProperty />} />
             <Route path="/my-bookings" element={<MyBookings />} />
+            <Route path="/terms" element={<TermsConditions />} />
+            <Route path="/privacy" element={<PrivacyPolicy />} />
+            <Route path="/cancellation-refund" element={<CancellationRefund />} />
             
             {/* Admin Routes */}
             <Route path="/admin" element={<AdminLayout />}>

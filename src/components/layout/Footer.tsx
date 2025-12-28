@@ -85,8 +85,9 @@ export const Footer = () => {
             © {new Date().getFullYear()} BapusVilla. All rights reserved.
           </p>
           <div className="flex items-center gap-6 text-sm text-accent-foreground/60">
-            <Link to="/privacy" className="hover:text-accent-foreground transition-colors">Privacy</Link>
-            <Link to="/terms" className="hover:text-accent-foreground transition-colors">Terms</Link>
+            <Link to="/privacy" className="hover:text-accent-foreground transition-colors">Privacy Policy</Link>
+            <Link to="/terms" className="hover:text-accent-foreground transition-colors">Terms & Conditions</Link>
+            <Link to="/cancellation-refund" className="hover:text-accent-foreground transition-colors">Cancellation & Refund</Link>
           </div>
         </div>
       </div>
