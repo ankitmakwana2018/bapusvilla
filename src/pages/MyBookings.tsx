@@ -21,19 +21,12 @@ import {
   Phone,
   Mail,
   ChevronDown,
-  ChevronUp
+  ChevronUp,
+  Loader2
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -44,8 +37,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { useRazorpay } from '@/hooks/useRazorpay';
 
 interface Booking {
   id: string;
@@ -88,21 +80,14 @@ const statusConfig: Record<string, { label: string; variant: 'default' | 'second
 const MyBookings = () => {
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
+  const { initiatePayment, isLoading: paymentLoading } = useRazorpay();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
-  const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
-  const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
-  const [processingPayment, setProcessingPayment] = useState(false);
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const [bookingToCancel, setBookingToCancel] = useState<Booking | null>(null);
   const [cancellingBooking, setCancellingBooking] = useState(false);
   const [expandedBookings, setExpandedBookings] = useState<Set<string>>(new Set());
-  const [cardDetails, setCardDetails] = useState({
-    cardNumber: '',
-    expiry: '',
-    cvv: '',
-    name: '',
-  });
+  const [payingBookingId, setPayingBookingId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -225,8 +210,24 @@ const MyBookings = () => {
   };
 
   const handlePayNow = (booking: Booking) => {
-    setSelectedBooking(booking);
-    setPaymentDialogOpen(true);
+    setPayingBookingId(booking.id);
+    initiatePayment({
+      amount: booking.total_amount,
+      bookingId: booking.id,
+      guestName: booking.guest_name,
+      guestEmail: booking.guest_email,
+      guestPhone: booking.guest_phone || undefined,
+      propertyName: booking.property_name,
+      onSuccess: () => {
+        setBookings(prev =>
+          prev.map(b => b.id === booking.id ? { ...b, payment_status: 'paid', status: 'confirmed' } : b)
+        );
+        setPayingBookingId(null);
+      },
+      onFailure: () => {
+        setPayingBookingId(null);
+      },
+    });
   };
 
   const handleCancelClick = (booking: Booking) => {
@@ -259,45 +260,6 @@ const MyBookings = () => {
       toast.error('Failed to cancel booking. Please try again.');
     } finally {
       setCancellingBooking(false);
-    }
-  };
-
-  const handleProcessPayment = async () => {
-    if (!selectedBooking) return;
-
-    // Basic validation
-    if (!cardDetails.cardNumber || !cardDetails.expiry || !cardDetails.cvv || !cardDetails.name) {
-      toast.error('Please fill in all card details');
-      return;
-    }
-
-    setProcessingPayment(true);
-
-    // Simulate payment processing
-    await new Promise(resolve => setTimeout(resolve, 2000));
-
-    try {
-      // Update booking status to completed after payment
-      const { error } = await supabase
-        .from('bookings')
-        .update({ status: 'completed' })
-        .eq('id', selectedBooking.id);
-
-      if (error) throw error;
-
-      setBookings(prev => 
-        prev.map(b => b.id === selectedBooking.id ? { ...b, status: 'completed' } : b)
-      );
-
-      toast.success('Payment successful! Your booking is confirmed.');
-      setPaymentDialogOpen(false);
-      setSelectedBooking(null);
-      setCardDetails({ cardNumber: '', expiry: '', cvv: '', name: '' });
-    } catch (error) {
-      console.error('Error processing payment:', error);
-      toast.error('Payment failed. Please try again.');
-    } finally {
-      setProcessingPayment(false);
     }
   };
 
@@ -452,9 +414,22 @@ const MyBookings = () => {
                         )}
 
                         {booking.status === 'confirmed' && booking.payment_status !== 'paid' && (
-                          <Button onClick={() => handlePayNow(booking)} className="gap-2">
-                            <CreditCard className="w-4 h-4" />
-                            Pay Now
+                          <Button 
+                            onClick={() => handlePayNow(booking)} 
+                            className="gap-2"
+                            disabled={payingBookingId === booking.id || paymentLoading}
+                          >
+                            {payingBookingId === booking.id ? (
+                              <>
+                                <Loader2 className="w-4 h-4 animate-spin" />
+                                Processing...
+                              </>
+                            ) : (
+                              <>
+                                <CreditCard className="w-4 h-4" />
+                                Pay Now
+                              </>
+                            )}
                           </Button>
                         )}
 
@@ -593,83 +568,6 @@ const MyBookings = () => {
           </div>
         </div>
       </main>
-
-      {/* Payment Dialog */}
-      <Dialog open={paymentDialogOpen} onOpenChange={setPaymentDialogOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Complete Payment</DialogTitle>
-            <DialogDescription>
-              {selectedBooking && (
-                <span>
-                  Pay ₹{selectedBooking.total_amount.toLocaleString()} for your booking at {selectedBooking.property_name}
-                </span>
-              )}
-            </DialogDescription>
-          </DialogHeader>
-          
-          <div className="space-y-4 py-4">
-            <div className="space-y-2">
-              <Label htmlFor="cardName">Cardholder Name</Label>
-              <Input
-                id="cardName"
-                placeholder="John Doe"
-                value={cardDetails.name}
-                onChange={(e) => setCardDetails({ ...cardDetails, name: e.target.value })}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="cardNumber">Card Number</Label>
-              <Input
-                id="cardNumber"
-                placeholder="1234 5678 9012 3456"
-                value={cardDetails.cardNumber}
-                onChange={(e) => setCardDetails({ ...cardDetails, cardNumber: e.target.value })}
-                maxLength={19}
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="expiry">Expiry Date</Label>
-                <Input
-                  id="expiry"
-                  placeholder="MM/YY"
-                  value={cardDetails.expiry}
-                  onChange={(e) => setCardDetails({ ...cardDetails, expiry: e.target.value })}
-                  maxLength={5}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="cvv">CVV</Label>
-                <Input
-                  id="cvv"
-                  type="password"
-                  placeholder="123"
-                  value={cardDetails.cvv}
-                  onChange={(e) => setCardDetails({ ...cardDetails, cvv: e.target.value })}
-                  maxLength={4}
-                />
-              </div>
-            </div>
-          </div>
-
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setPaymentDialogOpen(false)}>
-              Cancel
-            </Button>
-            <Button onClick={handleProcessPayment} disabled={processingPayment}>
-              {processingPayment ? (
-                <>Processing...</>
-              ) : (
-                <>
-                  <CreditCard className="w-4 h-4 mr-2" />
-                  Pay ₹{selectedBooking?.total_amount.toLocaleString()}
-                </>
-              )}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
 
       {/* Cancel Booking Confirmation Dialog */}
       <AlertDialog open={cancelDialogOpen} onOpenChange={setCancelDialogOpen}>
