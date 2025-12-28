@@ -88,6 +88,9 @@ export default function AdminPropertyEdit() {
         state: property.state || '',
         country: property.country,
         zipCode: property.zip_code || '',
+        googleMapLink: property.google_map_link || '',
+        contactEmail: property.contact_email || '',
+        contactPhone: property.contact_phone || '',
         coverImagePreview: property.cover_image || undefined,
         amenities: propertyAmenities?.map(a => a.amenity_id) || [],
         roomTypes: (roomTypes || []).map(room => ({
@@ -172,6 +175,9 @@ export default function AdminPropertyEdit() {
           state: formData.state,
           country: formData.country,
           zip_code: formData.zipCode,
+          google_map_link: formData.googleMapLink || null,
+          contact_email: formData.contactEmail || null,
+          contact_phone: formData.contactPhone || null,
           cover_image: coverImageUrl,
         })
         .eq('id', id);

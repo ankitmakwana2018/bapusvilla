@@ -87,6 +87,9 @@ export default function AdminPropertyNew() {
           state: formData.state,
           country: formData.country,
           zip_code: formData.zipCode,
+          google_map_link: formData.googleMapLink || null,
+          contact_email: formData.contactEmail || null,
+          contact_phone: formData.contactPhone || null,
           cover_image: coverImageUrl,
           is_published: true,
           status: 'approved'
