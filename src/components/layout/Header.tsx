@@ -50,8 +50,22 @@ export const Header = () => {
     >
       <div className="container mx-auto px-4 flex items-center justify-between">
         {/* Logo */}
-        <Link to="/" className="flex items-center gap-2">
-          <img src={logo} alt="BapusVilla" className="h-28 w-auto" />
+        <Link to="/" className="flex items-center gap-3">
+          <img src={logo} alt="BapusVilla" className="h-20 w-auto" />
+          <div className="flex flex-col">
+            <span className={cn(
+              "font-playfair text-2xl md:text-3xl font-bold tracking-wide transition-colors duration-300",
+              isScrolled ? "text-foreground" : "text-primary-foreground"
+            )}>
+              Bapus<span className="text-primary">Villa</span>
+            </span>
+            <span className={cn(
+              "text-[10px] md:text-xs tracking-[0.3em] uppercase font-light transition-colors duration-300",
+              isScrolled ? "text-muted-foreground" : "text-primary-foreground/70"
+            )}>
+              Luxury Stays
+            </span>
+          </div>
         </Link>
 
         {/* Desktop Navigation */}
