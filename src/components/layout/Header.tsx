@@ -55,16 +55,16 @@ export const Header = () => {
           <div className="flex flex-col">
             <span className={cn(
               "font-playfair text-2xl md:text-3xl font-bold tracking-wide transition-colors duration-300",
-              isScrolled ? "text-foreground" : "text-white"
+              isScrolled ? "text-foreground" : "text-black"
             )}>
               Bapus<span className={cn(
                 "transition-colors duration-300",
-                isScrolled ? "text-primary" : "text-amber-300"
+                isScrolled ? "text-primary" : "text-primary"
               )}>Villa</span>
             </span>
             <span className={cn(
               "text-[10px] md:text-xs tracking-[0.3em] uppercase font-light transition-colors duration-300",
-              isScrolled ? "text-muted-foreground" : "text-white/70"
+              isScrolled ? "text-muted-foreground" : "text-black/70"
             )}>
               Luxury Stays
             </span>
