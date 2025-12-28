@@ -79,8 +79,8 @@ export const Header = () => {
               to={item.href}
               className={cn(
                 'text-sm font-medium tracking-wide transition-all duration-300 hover:opacity-70 relative',
-                isScrolled ? 'text-foreground' : 'text-amber-100 drop-shadow-md',
-                location.pathname === item.href && 'after:absolute after:bottom-0 after:left-0 after:w-full after:h-0.5 after:bg-amber-300'
+                isScrolled ? 'text-foreground' : 'text-black',
+                location.pathname === item.href && 'after:absolute after:bottom-0 after:left-0 after:w-full after:h-0.5 after:bg-primary'
               )}
             >
               {item.label}
