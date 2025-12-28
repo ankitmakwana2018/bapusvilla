@@ -16,7 +16,12 @@ import {
   XCircle,
   Building,
   Bed,
-  Banknote
+  Banknote,
+  ExternalLink,
+  Phone,
+  Mail,
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -59,6 +64,14 @@ interface Booking {
   created_at: string;
   property_name: string;
   property_city: string;
+  property_address: string;
+  property_country: string;
+  property_state: string | null;
+  property_zip_code: string | null;
+  property_latitude: number | null;
+  property_longitude: number | null;
+  owner_email: string | null;
+  owner_phone: string | null;
   room_name: string;
 }
 
@@ -80,6 +93,7 @@ const MyBookings = () => {
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const [bookingToCancel, setBookingToCancel] = useState<Booking | null>(null);
   const [cancellingBooking, setCancellingBooking] = useState(false);
+  const [expandedBookings, setExpandedBookings] = useState<Set<string>>(new Set());
   const [cardDetails, setCardDetails] = useState({
     cardNumber: '',
     expiry: '',
@@ -102,6 +116,7 @@ const MyBookings = () => {
     if (!user) return;
 
     try {
+      // First fetch bookings with property and room info
       const { data, error } = await supabase
         .from('bookings')
         .select(`
@@ -119,7 +134,7 @@ const MyBookings = () => {
           guest_phone,
           special_requests,
           created_at,
-          properties!inner(name, city),
+          properties!inner(name, city, address, country, state, zip_code, latitude, longitude, owner_id),
           room_types!inner(name)
         `)
         .eq('user_id', user.id)
@@ -127,25 +142,57 @@ const MyBookings = () => {
 
       if (error) throw error;
 
-      const formattedBookings = (data || []).map(b => ({
-        id: b.id,
-        property_id: b.property_id,
-        room_type_id: b.room_type_id,
-        check_in: b.check_in,
-        check_out: b.check_out,
-        guests_count: b.guests_count,
-        total_amount: Number(b.total_amount),
-        status: b.status,
-        payment_status: b.payment_status,
-        guest_name: b.guest_name,
-        guest_email: b.guest_email,
-        guest_phone: b.guest_phone,
-        special_requests: b.special_requests,
-        created_at: b.created_at,
-        property_name: (b.properties as any)?.name || 'Unknown',
-        property_city: (b.properties as any)?.city || '',
-        room_name: (b.room_types as any)?.name || 'Unknown'
-      }));
+      // Get unique owner IDs to fetch their profiles
+      const ownerIds = [...new Set((data || []).map(b => (b.properties as any)?.owner_id).filter(Boolean))];
+      
+      let ownerProfiles: Record<string, { email: string; phone: string | null }> = {};
+      
+      if (ownerIds.length > 0) {
+        const { data: profiles } = await supabase
+          .from('profiles')
+          .select('id, email, phone')
+          .in('id', ownerIds);
+        
+        if (profiles) {
+          profiles.forEach(p => {
+            ownerProfiles[p.id] = { email: p.email, phone: p.phone };
+          });
+        }
+      }
+
+      const formattedBookings = (data || []).map(b => {
+        const property = b.properties as any;
+        const ownerId = property?.owner_id;
+        const ownerProfile = ownerId ? ownerProfiles[ownerId] : null;
+        
+        return {
+          id: b.id,
+          property_id: b.property_id,
+          room_type_id: b.room_type_id,
+          check_in: b.check_in,
+          check_out: b.check_out,
+          guests_count: b.guests_count,
+          total_amount: Number(b.total_amount),
+          status: b.status,
+          payment_status: b.payment_status,
+          guest_name: b.guest_name,
+          guest_email: b.guest_email,
+          guest_phone: b.guest_phone,
+          special_requests: b.special_requests,
+          created_at: b.created_at,
+          property_name: property?.name || 'Unknown',
+          property_city: property?.city || '',
+          property_address: property?.address || '',
+          property_country: property?.country || '',
+          property_state: property?.state || null,
+          property_zip_code: property?.zip_code || null,
+          property_latitude: property?.latitude ? Number(property.latitude) : null,
+          property_longitude: property?.longitude ? Number(property.longitude) : null,
+          owner_email: ownerProfile?.email || null,
+          owner_phone: ownerProfile?.phone || null,
+          room_name: (b.room_types as any)?.name || 'Unknown'
+        };
+      });
 
       setBookings(formattedBookings);
     } catch (error) {
@@ -419,6 +466,110 @@ const MyBookings = () => {
                           <p className="text-sm">{booking.special_requests}</p>
                         </div>
                       )}
+
+                      {/* Property Details Toggle */}
+                      <div className="mt-4 pt-4 border-t">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="w-full justify-between"
+                          onClick={() => {
+                            const newExpanded = new Set(expandedBookings);
+                            if (newExpanded.has(booking.id)) {
+                              newExpanded.delete(booking.id);
+                            } else {
+                              newExpanded.add(booking.id);
+                            }
+                            setExpandedBookings(newExpanded);
+                          }}
+                        >
+                          <span className="text-sm font-medium">Property Details</span>
+                          {expandedBookings.has(booking.id) ? (
+                            <ChevronUp className="w-4 h-4" />
+                          ) : (
+                            <ChevronDown className="w-4 h-4" />
+                          )}
+                        </Button>
+
+                        {expandedBookings.has(booking.id) && (
+                          <div className="mt-4 space-y-4 bg-secondary/20 rounded-lg p-4">
+                            {/* Full Address */}
+                            <div>
+                              <p className="text-sm text-muted-foreground mb-1">Property Address</p>
+                              <p className="text-sm font-medium">
+                                {booking.property_address}
+                                {booking.property_city && `, ${booking.property_city}`}
+                                {booking.property_state && `, ${booking.property_state}`}
+                                {booking.property_zip_code && ` - ${booking.property_zip_code}`}
+                                {booking.property_country && `, ${booking.property_country}`}
+                              </p>
+                            </div>
+
+                            {/* Google Maps Link */}
+                            {booking.property_latitude && booking.property_longitude ? (
+                              <div>
+                                <p className="text-sm text-muted-foreground mb-1">Location</p>
+                                <a
+                                  href={`https://www.google.com/maps?q=${booking.property_latitude},${booking.property_longitude}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-2 text-sm text-primary hover:underline"
+                                >
+                                  <MapPin className="w-4 h-4" />
+                                  View on Google Maps
+                                  <ExternalLink className="w-3 h-3" />
+                                </a>
+                              </div>
+                            ) : (
+                              <div>
+                                <p className="text-sm text-muted-foreground mb-1">Location</p>
+                                <a
+                                  href={`https://www.google.com/maps/search/${encodeURIComponent(
+                                    `${booking.property_address}, ${booking.property_city}, ${booking.property_country}`
+                                  )}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-2 text-sm text-primary hover:underline"
+                                >
+                                  <MapPin className="w-4 h-4" />
+                                  Search on Google Maps
+                                  <ExternalLink className="w-3 h-3" />
+                                </a>
+                              </div>
+                            )}
+
+                            {/* Property Contact */}
+                            <div>
+                              <p className="text-sm text-muted-foreground mb-2">Property Contact</p>
+                              <div className="space-y-2">
+                                {booking.owner_email && (
+                                  <a
+                                    href={`mailto:${booking.owner_email}`}
+                                    className="flex items-center gap-2 text-sm text-primary hover:underline"
+                                  >
+                                    <Mail className="w-4 h-4" />
+                                    {booking.owner_email}
+                                  </a>
+                                )}
+                                {booking.owner_phone && (
+                                  <a
+                                    href={`tel:${booking.owner_phone}`}
+                                    className="flex items-center gap-2 text-sm text-primary hover:underline"
+                                  >
+                                    <Phone className="w-4 h-4" />
+                                    {booking.owner_phone}
+                                  </a>
+                                )}
+                                {!booking.owner_email && !booking.owner_phone && (
+                                  <p className="text-sm text-muted-foreground italic">
+                                    Contact details not available
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                      </div>
                     </CardContent>
                   </Card>
                 ))}
