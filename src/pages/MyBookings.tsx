@@ -70,6 +70,9 @@ interface Booking {
   property_zip_code: string | null;
   property_latitude: number | null;
   property_longitude: number | null;
+  property_google_map_link: string | null;
+  property_contact_email: string | null;
+  property_contact_phone: string | null;
   owner_email: string | null;
   owner_phone: string | null;
   room_name: string;
@@ -134,7 +137,7 @@ const MyBookings = () => {
           guest_phone,
           special_requests,
           created_at,
-          properties!inner(name, city, address, country, state, zip_code, latitude, longitude, owner_id),
+          properties!inner(name, city, address, country, state, zip_code, latitude, longitude, owner_id, google_map_link, contact_email, contact_phone),
           room_types!inner(name)
         `)
         .eq('user_id', user.id)
@@ -188,6 +191,9 @@ const MyBookings = () => {
           property_zip_code: property?.zip_code || null,
           property_latitude: property?.latitude ? Number(property.latitude) : null,
           property_longitude: property?.longitude ? Number(property.longitude) : null,
+          property_google_map_link: property?.google_map_link || null,
+          property_contact_email: property?.contact_email || null,
+          property_contact_phone: property?.contact_phone || null,
           owner_email: ownerProfile?.email || null,
           owner_phone: ownerProfile?.phone || null,
           room_name: (b.room_types as any)?.name || 'Unknown'
@@ -506,9 +512,20 @@ const MyBookings = () => {
                             </div>
 
                             {/* Google Maps Link */}
-                            {booking.property_latitude && booking.property_longitude ? (
-                              <div>
-                                <p className="text-sm text-muted-foreground mb-1">Location</p>
+                            <div>
+                              <p className="text-sm text-muted-foreground mb-1">Location</p>
+                              {booking.property_google_map_link ? (
+                                <a
+                                  href={booking.property_google_map_link}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-2 text-sm text-primary hover:underline"
+                                >
+                                  <MapPin className="w-4 h-4" />
+                                  View on Google Maps
+                                  <ExternalLink className="w-3 h-3" />
+                                </a>
+                              ) : booking.property_latitude && booking.property_longitude ? (
                                 <a
                                   href={`https://www.google.com/maps?q=${booking.property_latitude},${booking.property_longitude}`}
                                   target="_blank"
@@ -519,10 +536,7 @@ const MyBookings = () => {
                                   View on Google Maps
                                   <ExternalLink className="w-3 h-3" />
                                 </a>
-                              </div>
-                            ) : (
-                              <div>
-                                <p className="text-sm text-muted-foreground mb-1">Location</p>
+                              ) : (
                                 <a
                                   href={`https://www.google.com/maps/search/${encodeURIComponent(
                                     `${booking.property_address}, ${booking.property_city}, ${booking.property_country}`
@@ -535,32 +549,33 @@ const MyBookings = () => {
                                   Search on Google Maps
                                   <ExternalLink className="w-3 h-3" />
                                 </a>
-                              </div>
-                            )}
+                              )}
+                            </div>
 
                             {/* Property Contact */}
                             <div>
                               <p className="text-sm text-muted-foreground mb-2">Property Contact</p>
                               <div className="space-y-2">
-                                {booking.owner_email && (
+                                {(booking.property_contact_email || booking.owner_email) && (
                                   <a
-                                    href={`mailto:${booking.owner_email}`}
+                                    href={`mailto:${booking.property_contact_email || booking.owner_email}`}
                                     className="flex items-center gap-2 text-sm text-primary hover:underline"
                                   >
                                     <Mail className="w-4 h-4" />
-                                    {booking.owner_email}
+                                    {booking.property_contact_email || booking.owner_email}
                                   </a>
                                 )}
-                                {booking.owner_phone && (
+                                {(booking.property_contact_phone || booking.owner_phone) && (
                                   <a
-                                    href={`tel:${booking.owner_phone}`}
+                                    href={`tel:${booking.property_contact_phone || booking.owner_phone}`}
                                     className="flex items-center gap-2 text-sm text-primary hover:underline"
                                   >
                                     <Phone className="w-4 h-4" />
-                                    {booking.owner_phone}
+                                    {booking.property_contact_phone || booking.owner_phone}
                                   </a>
                                 )}
-                                {!booking.owner_email && !booking.owner_phone && (
+                                {!booking.property_contact_email && !booking.owner_email && 
+                                 !booking.property_contact_phone && !booking.owner_phone && (
                                   <p className="text-sm text-muted-foreground italic">
                                     Contact details not available
                                   </p>

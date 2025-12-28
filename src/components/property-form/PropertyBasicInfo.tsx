@@ -3,7 +3,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Building2, MapPin, Globe } from 'lucide-react';
+import { Building2, MapPin, Globe, Map, Phone, Mail } from 'lucide-react';
 
 const propertyTypes = [
   { value: 'hotel', label: 'Hotel' },
@@ -144,6 +144,63 @@ const PropertyBasicInfo = ({ formData, updateFormData }: PropertyBasicInfoProps)
                   value={formData.zipCode}
                   onChange={(e) => updateFormData({ zipCode: e.target.value })}
                 />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="googleMapLink">Google Maps Link</Label>
+              <div className="relative">
+                <Map className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  id="googleMapLink"
+                  placeholder="https://maps.google.com/..."
+                  value={formData.googleMapLink}
+                  onChange={(e) => updateFormData({ googleMapLink: e.target.value })}
+                  className="pl-10"
+                />
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Paste the Google Maps share link for your property location
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="border-t pt-6">
+          <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
+            <Phone className="h-5 w-5 text-primary" />
+            Contact Details
+          </h3>
+          
+          <div className="grid gap-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="contactEmail">Contact Email</Label>
+                <div className="relative">
+                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    id="contactEmail"
+                    type="email"
+                    placeholder="property@example.com"
+                    value={formData.contactEmail}
+                    onChange={(e) => updateFormData({ contactEmail: e.target.value })}
+                    className="pl-10"
+                  />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="contactPhone">Contact Phone</Label>
+                <div className="relative">
+                  <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    id="contactPhone"
+                    type="tel"
+                    placeholder="+91 98765 43210"
+                    value={formData.contactPhone}
+                    onChange={(e) => updateFormData({ contactPhone: e.target.value })}
+                    className="pl-10"
+                  />
+                </div>
               </div>
             </div>
           </div>

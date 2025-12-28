@@ -31,6 +31,9 @@ export interface PropertyFormData {
   state: string;
   country: string;
   zipCode: string;
+  googleMapLink: string;
+  contactEmail: string;
+  contactPhone: string;
   coverImage?: File;
   coverImagePreview?: string;
   galleryImages: { file: File; preview: string }[];
@@ -47,6 +50,9 @@ const initialFormData: PropertyFormData = {
   state: '',
   country: '',
   zipCode: '',
+  googleMapLink: '',
+  contactEmail: '',
+  contactPhone: '',
   galleryImages: [],
   amenities: [],
   roomTypes: [],
