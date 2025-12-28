@@ -7,6 +7,7 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import Index from "./pages/Index";
 import Properties from "./pages/Properties";
 import PropertyDetail from "./pages/PropertyDetail";
+import Destinations from "./pages/Destinations";
 import Rooms from "./pages/Rooms";
 import Gallery from "./pages/Gallery";
 import Contact from "./pages/Contact";
@@ -39,6 +40,7 @@ const App = () => (
           <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/properties" element={<Properties />} />
+            <Route path="/destinations" element={<Destinations />} />
             <Route path="/property/:slug" element={<PropertyDetail />} />
             <Route path="/rooms" element={<Rooms />} />
             <Route path="/gallery" element={<Gallery />} />
