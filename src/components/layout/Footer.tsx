@@ -10,7 +10,7 @@ export const Footer = () => {
           {/* Brand */}
           <div className="space-y-4">
             <Link to="/" className="inline-block">
-              <img src={logo} alt="Bapus Villa" className="h-28 w-auto" />
+              <img src={logo} alt="BapusVilla" className="h-28 w-auto" />
             </Link>
             <p className="text-accent-foreground/80 leading-relaxed">
               India's premier booking platform. Discover handpicked hotels, villas, 
@@ -71,9 +71,9 @@ export const Footer = () => {
                 <Phone className="w-5 h-5 flex-shrink-0" />
                 1800-123-4567
               </a>
-              <a href="mailto:hello@bapusbooking.com" className="flex items-center gap-3 text-accent-foreground/80 hover:text-accent-foreground transition-colors">
+              <a href="mailto:hello@bapusvilla.com" className="flex items-center gap-3 text-accent-foreground/80 hover:text-accent-foreground transition-colors">
                 <Mail className="w-5 h-5 flex-shrink-0" />
-                hello@bapusbooking.com
+                hello@bapusvilla.com
               </a>
             </div>
           </div>
@@ -82,7 +82,7 @@ export const Footer = () => {
         {/* Bottom Bar */}
         <div className="mt-16 pt-8 border-t border-accent-foreground/20 flex flex-col md:flex-row items-center justify-between gap-4">
           <p className="text-accent-foreground/60 text-sm">
-            © {new Date().getFullYear()} Bapu's Booking. All rights reserved.
+            © {new Date().getFullYear()} BapusVilla. All rights reserved.
           </p>
           <div className="flex items-center gap-6 text-sm text-accent-foreground/60">
             <Link to="/privacy" className="hover:text-accent-foreground transition-colors">Privacy</Link>

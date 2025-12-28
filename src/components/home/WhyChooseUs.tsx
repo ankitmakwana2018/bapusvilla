@@ -38,7 +38,7 @@ export const WhyChooseUs = () => {
     <section className="py-24 bg-secondary/30">
       <div className="container mx-auto px-4">
         <div className="text-center mb-16">
-          <span className="text-label text-primary mb-4 block">Why Bapu's Booking</span>
+          <span className="text-label text-primary mb-4 block">Why BapusVilla</span>
           <h2 className="heading-section text-foreground mb-4">
             The Trusted Way to Book
           </h2>

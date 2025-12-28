@@ -236,7 +236,7 @@ const ListProperty = () => {
         <div className="container mx-auto px-4 h-16 flex items-center justify-between">
           <a href="/" className="flex items-center gap-2 text-xl font-display font-bold text-primary">
             <Building2 className="h-6 w-6" />
-            Bapu's Booking
+            BapusVilla
           </a>
           <Button variant="ghost" onClick={() => navigate('/')}>
             Exit

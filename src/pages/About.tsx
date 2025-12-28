@@ -21,7 +21,7 @@ const About = () => {
           <div className="absolute inset-0">
             <img
               src={heroImage}
-              alt="Bapu's Villa overview"
+              alt="BapusVilla overview"
               className="w-full h-full object-cover"
             />
             <div className="absolute inset-0 bg-charcoal/60" />
@@ -39,11 +39,11 @@ const About = () => {
           <div className="container mx-auto px-4">
             <div className="max-w-3xl mx-auto text-center">
               <h2 className="heading-section text-foreground mb-8">
-                Welcome to Bapu's Villa
+                Welcome to BapusVilla
               </h2>
               <div className="space-y-6 text-body">
                 <p>
-                  Nestled along the pristine beaches of North Goa, Bapu's Villa began as a 
+                  Nestled along the pristine beaches of North Goa, BapusVilla began as a 
                   dream to create a sanctuary where travelers could experience the true essence 
                   of Goan hospitality combined with world-class luxury.
                 </p>

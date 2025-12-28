@@ -108,7 +108,7 @@ const Auth = () => {
         } else {
           toast({
             title: 'Account created!',
-            description: 'You can now start using Bapu\'s Booking.',
+            description: 'You can now start using BapusVilla.',
           });
         }
       }
@@ -129,7 +129,7 @@ const Auth = () => {
         <div className="text-center mb-8">
           <a href="/" className="inline-flex items-center gap-2 text-2xl font-display font-bold text-primary">
             <Building2 className="h-8 w-8" />
-            Bapu's Booking
+            BapusVilla
           </a>
           <p className="mt-2 text-muted-foreground">
             {isOwner ? 'List your property and reach millions of travelers' : 'Find and book your perfect stay'}
