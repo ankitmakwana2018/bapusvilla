@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { MapPin, Phone, Mail, Instagram, Facebook, Twitter } from 'lucide-react';
+import logo from '@/assets/logo.png';
 
 export const Footer = () => {
   return (
@@ -8,7 +9,9 @@ export const Footer = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12">
           {/* Brand */}
           <div className="space-y-4">
-            <h3 className="font-serif text-3xl font-semibold">Bapu's Booking</h3>
+            <Link to="/" className="inline-block">
+              <img src={logo} alt="Bapus Villa" className="h-16 w-auto" />
+            </Link>
             <p className="text-accent-foreground/80 leading-relaxed">
               India's premier booking platform. Discover handpicked hotels, villas, 
               and unique stays across 50+ destinations.

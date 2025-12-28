@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useAuthOptional } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
+import logo from '@/assets/logo.png';
 
 const navItems = [
   { label: 'Properties', href: '/properties' },
@@ -50,12 +51,7 @@ export const Header = () => {
       <div className="container mx-auto px-4 flex items-center justify-between">
         {/* Logo */}
         <Link to="/" className="flex items-center gap-2">
-          <span className={cn(
-            'font-serif text-xl md:text-2xl font-semibold tracking-tight transition-colors duration-300',
-            isScrolled ? 'text-foreground' : 'text-primary-foreground'
-          )}>
-            Bapu's Booking
-          </span>
+          <img src={logo} alt="Bapus Villa" className="h-10 md:h-12 w-auto" />
         </Link>
 
         {/* Desktop Navigation */}
