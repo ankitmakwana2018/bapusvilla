@@ -1,3 +1,4 @@
+import type { MealOptions } from '@/lib/mealPricing';
 import propertyResort from '@/assets/property-resort.jpg';
 import propertyHotel from '@/assets/property-hotel.jpg';
 import propertyLodge from '@/assets/property-lodge.jpg';
@@ -17,6 +18,7 @@ export interface Room {
   price: number;
   maxGuests: number;
   extraBedPrice?: number;
+  mealOptions?: MealOptions;
   totalRooms?: number;
   beds: number;
   baths: number;

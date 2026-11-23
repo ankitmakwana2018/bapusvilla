@@ -47,10 +47,13 @@ export type Database = {
           guest_phone: string | null
           guests_count: number
           id: string
+          meal_details: Json
+          meal_total: number
           payment_status: string
           property_id: string
           room_count: number
           room_type_id: string
+          selected_meals: string[]
           special_requests: string | null
           status: string
           total_amount: number
@@ -68,10 +71,13 @@ export type Database = {
           guest_phone?: string | null
           guests_count?: number
           id?: string
+          meal_details?: Json
+          meal_total?: number
           payment_status?: string
           property_id: string
           room_count?: number
           room_type_id: string
+          selected_meals?: string[]
           special_requests?: string | null
           status?: string
           total_amount: number
@@ -89,10 +95,13 @@ export type Database = {
           guest_phone?: string | null
           guests_count?: number
           id?: string
+          meal_details?: Json
+          meal_total?: number
           payment_status?: string
           property_id?: string
           room_count?: number
           room_type_id?: string
+          selected_meals?: string[]
           special_requests?: string | null
           status?: string
           total_amount?: number
@@ -343,6 +352,7 @@ export type Database = {
           id: string
           image_url: string | null
           max_occupancy: number
+          meal_options: Json
           name: string
           property_id: string
           room_size: string | null
@@ -358,6 +368,7 @@ export type Database = {
           id?: string
           image_url?: string | null
           max_occupancy?: number
+          meal_options?: Json
           name: string
           property_id: string
           room_size?: string | null
@@ -373,6 +384,7 @@ export type Database = {
           id?: string
           image_url?: string | null
           max_occupancy?: number
+          meal_options?: Json
           name?: string
           property_id?: string
           room_size?: string | null

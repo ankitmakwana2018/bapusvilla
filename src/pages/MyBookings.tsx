@@ -1,3 +1,4 @@
+import { MealBreakdown } from '@/components/property-detail/MealBreakdown';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Header } from '@/components/layout/Header';
@@ -49,6 +50,8 @@ interface Booking {
   room_count: number;
   guest_allocation: number[] | null;
   extra_bed_total: number;
+  meal_details: unknown;
+  meal_total: number;
   total_amount: number;
   status: string;
   payment_status: string;
@@ -120,6 +123,8 @@ const MyBookings = () => {
           room_count,
           guest_allocation,
           extra_bed_total,
+          meal_details,
+          meal_total,
           total_amount,
           status,
           payment_status,
@@ -169,6 +174,8 @@ const MyBookings = () => {
           room_count: b.room_count,
           guest_allocation: b.guest_allocation,
           extra_bed_total: Number(b.extra_bed_total),
+          meal_details: b.meal_details,
+          meal_total: Number(b.meal_total),
           total_amount: Number(b.total_amount),
           status: b.status,
           payment_status: b.payment_status,
@@ -392,6 +399,7 @@ const MyBookings = () => {
                         {booking.guest_allocation.map((count, i) => <p key={i}>Room {i + 1}: {count} guests</p>)}
                         {booking.extra_bed_total > 0 && <p>Extra-bed charges included: ₹{booking.extra_bed_total.toLocaleString()}</p>}
                       </div>}
+                      <div className="mt-4"><MealBreakdown value={booking.meal_details} /></div>
                       <div className="mt-6 pt-6 border-t flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                         <div>
                           <p className="text-sm text-muted-foreground">

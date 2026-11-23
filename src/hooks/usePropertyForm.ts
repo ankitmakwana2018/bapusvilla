@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { MealOptions } from '@/lib/mealPricing';
 
 export interface DatePricing {
   id: string;
@@ -15,6 +16,7 @@ export interface RoomType {
   basePrice: number;
   maxOccupancy: number;
   extraBedPrice: number;
+  mealOptions: MealOptions;
   bedType: string;
   roomSize: string;
   totalRooms: number;

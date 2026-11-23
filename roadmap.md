@@ -1,3 +1,8 @@
+# Meal options
+- [x] Add room meal availability and prices to creation/edit forms.
+- [x] Add guest meal selections, complimentary breakfast, and server-enforced totals (per guest per day confirmed).
+- [x] Display saved meals in guest/admin billing and verify the signed-in flow.
+
 # Extra guest pricing
 - [x] Store extra-bed nightly prices in all room creation/edit flows.
 - [x] Apply one-extra-guest-per-room limits and offer additional rooms with guest allocation.

@@ -9,6 +9,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Plus, Pencil, Trash2, Bed, Users, Ruler, IndianRupee, ImagePlus, CalendarDays } from 'lucide-react';
 import RoomDatePricing from './RoomDatePricing';
+import { Checkbox } from '@/components/ui/checkbox';
+import { mealNames, mealLabel, readMealOptions } from '@/lib/mealPricing';
 
 const bedTypes = [
   'Single Bed',
@@ -40,6 +42,7 @@ const PropertyRoomTypes = ({
     description: '',
     basePrice: '',
     extraBedPrice: '0',
+    mealOptions: readMealOptions(null),
     maxOccupancy: '2',
     bedType: 'Double Bed',
     roomSize: '',
@@ -55,6 +58,7 @@ const PropertyRoomTypes = ({
       description: '',
       basePrice: '',
       extraBedPrice: '0',
+    mealOptions: readMealOptions(null),
       maxOccupancy: '2',
       bedType: 'Double Bed',
       roomSize: '',
@@ -74,6 +78,7 @@ const PropertyRoomTypes = ({
         description: room.description,
         basePrice: room.basePrice.toString(),
         extraBedPrice: String(room.extraBedPrice ?? 0),
+        mealOptions: readMealOptions(room.mealOptions),
         maxOccupancy: room.maxOccupancy.toString(),
         bedType: room.bedType,
         roomSize: room.roomSize,
@@ -99,6 +104,7 @@ const PropertyRoomTypes = ({
       description: roomForm.description,
       basePrice: parseFloat(roomForm.basePrice) || 0,
       extraBedPrice: Number(roomForm.extraBedPrice),
+      mealOptions: roomForm.mealOptions,
       maxOccupancy: parseInt(roomForm.maxOccupancy) || 2,
       bedType: roomForm.bedType,
       roomSize: roomForm.roomSize,
@@ -218,6 +224,7 @@ const PropertyRoomTypes = ({
                     <div className="text-muted-foreground">
                       {room.totalRooms} room{room.totalRooms > 1 ? 's' : ''} available
                     </div>
+                    {mealNames.filter(meal => room.mealOptions?.[meal]?.available).map(meal => <span key={meal} className="text-muted-foreground">{mealLabel(meal)}: {room.mealOptions[meal].price > 0 ? `₹${room.mealOptions[meal].price}/guest/day` : 'complimentary'}</span>)}
                     {room.datePricing && room.datePricing.length > 0 && (
                       <div className="flex items-center gap-1.5 text-primary">
                         <CalendarDays className="h-4 w-4" />
@@ -401,6 +408,23 @@ const PropertyRoomTypes = ({
                 How many rooms of this type do you have?
               </p>
             </div>
+
+            <fieldset className="space-y-4 border-t border-border pt-4">
+              <legend className="font-medium">Meals</legend>
+              {mealNames.map(meal => <div key={meal} className="space-y-2">
+                <label className="flex items-center gap-2 text-sm font-medium">
+                  <Checkbox aria-label={`${mealLabel(meal)} available`} checked={roomForm.mealOptions[meal].available}
+                    onCheckedChange={checked => setRoomForm(prev => ({ ...prev, mealOptions: { ...prev.mealOptions, [meal]: { ...prev.mealOptions[meal], available: checked === true } } }))} />
+                  {mealLabel(meal)} available
+                </label>
+                {roomForm.mealOptions[meal].available && <>
+                  <Label htmlFor={`${meal}-price`}>{mealLabel(meal)} price per guest per day (₹)</Label>
+                  <Input id={`${meal}-price`} type="number" min="0" step="0.01" placeholder="0" value={roomForm.mealOptions[meal].price || ''}
+                    onChange={e => setRoomForm(prev => ({ ...prev, mealOptions: { ...prev.mealOptions, [meal]: { ...prev.mealOptions[meal], price: Math.max(0, Number(e.target.value) || 0) } } }))} />
+                  {roomForm.mealOptions[meal].price === 0 && <p className="text-xs text-muted-foreground">{meal === 'breakfast' ? 'Complimentary breakfast included in the booking.' : 'Included at no extra charge when selected.'}</p>}
+                </>}
+              </div>)}
+            </fieldset>
 
             {/* Date-wise Pricing Section */}
             <div className="border-t pt-4 mt-4">

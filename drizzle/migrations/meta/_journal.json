@@ -22,6 +22,13 @@
       "when": 1795406495273,
       "tag": "0002_extra_bed_and_multi_room_bookings",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795408095564,
+      "tag": "0003_room_meals_and_booking_billing",
+      "breakpoints": true
     }
   ]
 }

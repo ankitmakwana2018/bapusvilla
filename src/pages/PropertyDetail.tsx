@@ -1,3 +1,4 @@
+import { readMealOptions } from '@/lib/mealPricing';
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { Header } from '@/components/layout/Header';
@@ -56,6 +57,7 @@ const PropertyDetail = () => {
               base_price,
               max_occupancy,
               extra_bed_price,
+              meal_options,
               total_rooms,
               bed_type,
               room_size
@@ -81,11 +83,12 @@ const PropertyDetail = () => {
             price: rt.base_price,
             maxGuests: rt.max_occupancy,
             extraBedPrice: Number(rt.extra_bed_price),
+            mealOptions: readMealOptions(rt.meal_options),
             totalRooms: rt.total_rooms,
             beds: 1,
             baths: 1,
             size: parseInt(rt.room_size) || 400,
-            amenities: ['Free WiFi', 'AC', 'Breakfast'],
+            amenities: ['Free WiFi', 'AC', ...(rt.meal_options?.breakfast?.available && !rt.meal_options?.breakfast?.price ? ['Complimentary Breakfast'] : [])],
           })) || [];
 
           const mappedProperty: Property = {

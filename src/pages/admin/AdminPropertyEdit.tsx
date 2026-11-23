@@ -1,3 +1,4 @@
+import { readMealOptions } from '@/lib/mealPricing';
 import { saveRoomPricing } from '@/lib/roomPricing';
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
@@ -108,6 +109,7 @@ export default function AdminPropertyEdit() {
           basePrice: room.base_price,
           maxOccupancy: room.max_occupancy,
           extraBedPrice: Number(room.extra_bed_price),
+          mealOptions: readMealOptions(room.meal_options),
           bedType: room.bed_type || 'Double Bed',
           roomSize: room.room_size || '',
           totalRooms: room.total_rooms,
@@ -246,6 +248,7 @@ export default function AdminPropertyEdit() {
               base_price: room.basePrice,
               max_occupancy: room.maxOccupancy,
             extra_bed_price: room.extraBedPrice,
+            meal_options: room.mealOptions,
               bed_type: room.bedType,
               room_size: room.roomSize,
               total_rooms: room.totalRooms,
@@ -263,6 +266,7 @@ export default function AdminPropertyEdit() {
             base_price: room.basePrice,
             max_occupancy: room.maxOccupancy,
             extra_bed_price: room.extraBedPrice,
+            meal_options: room.mealOptions,
             bed_type: room.bedType,
             room_size: room.roomSize,
             total_rooms: room.totalRooms,

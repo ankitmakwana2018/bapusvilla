@@ -1,3 +1,4 @@
+import { MealBreakdown } from '@/components/property-detail/MealBreakdown';
 import { useEffect, useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -50,6 +51,8 @@ interface Booking {
   room_count: number;
   guest_allocation: number[] | null;
   extra_bed_total: number;
+  meal_details: unknown;
+  meal_total: number;
   total_amount: number;
   status: string;
   payment_status: string;
@@ -85,6 +88,8 @@ export default function AdminBookings() {
           room_count,
           guest_allocation,
           extra_bed_total,
+          meal_details,
+          meal_total,
           total_amount,
           status,
           payment_status,
@@ -112,6 +117,8 @@ export default function AdminBookings() {
           room_count: b.room_count,
           guest_allocation: b.guest_allocation,
           extra_bed_total: Number(b.extra_bed_total),
+          meal_details: b.meal_details,
+          meal_total: Number(b.meal_total),
         total_amount: Number(b.total_amount),
         status: b.status,
         payment_status: b.payment_status,
@@ -374,6 +381,7 @@ export default function AdminBookings() {
                       {booking.guest_allocation && <p className="text-xs text-muted-foreground">{booking.guest_allocation.map((count, i) => `Room ${i + 1}: ${count}`).join(' · ')}</p>}
                     </TableCell>
                     <TableCell className="font-medium">₹{booking.total_amount.toLocaleString()}
+                      <MealBreakdown value={booking.meal_details} />
                       {booking.extra_bed_total > 0 && <p className="text-xs text-muted-foreground">Includes ₹{booking.extra_bed_total.toLocaleString()} extra beds</p>}
                     </TableCell>
                     <TableCell>{getStatusBadge(booking.status)}</TableCell>

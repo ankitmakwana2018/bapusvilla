@@ -173,6 +173,7 @@ const ListProperty = () => {
             base_price: room.basePrice,
             max_occupancy: room.maxOccupancy,
             extra_bed_price: room.extraBedPrice,
+            meal_options: room.mealOptions,
             bed_type: room.bedType,
             room_size: room.roomSize,
             total_rooms: room.totalRooms,

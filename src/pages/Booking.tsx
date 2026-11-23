@@ -1,3 +1,6 @@
+import { mealLines, readMealOptions } from '@/lib/mealPricing';
+import { MealSelection } from '@/components/property-detail/MealSelection';
+import { MealBreakdown } from '@/components/property-detail/MealBreakdown';
 import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Header } from '@/components/layout/Header';
@@ -18,6 +21,7 @@ interface RoomType {
   base_price: number;
   max_occupancy: number;
   extra_bed_price: number;
+  meal_options: unknown;
   total_rooms: number;
   image_url: string | null;
   description: string | null;
@@ -37,6 +41,7 @@ const Booking = () => {
   const { user, loading: authLoading } = useAuth();
   const [searchParams] = useSearchParams();
   
+  const [selectedMeals, setSelectedMeals] = useState<string[]>((searchParams.get('meals') || '').split(',').filter(Boolean));
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -178,7 +183,10 @@ const Booking = () => {
   const allocation = selectedRoom ? allocateGuests(guestCount, selectedRoom.max_occupancy, roomCount) : null;
   const roomSubtotal = roomTotal(selectedRoom) * roomCount;
   const extraCharge = selectedRoom ? extraBedTotal(guestCount, selectedRoom.max_occupancy, roomCount, selectedRoom.extra_bed_price, totalNights) : 0;
-  const subtotal = roomSubtotal + extraCharge;
+  const mealOptions = readMealOptions(selectedRoom?.meal_options);
+  const meals = mealLines(mealOptions, selectedMeals, guestCount, totalNights);
+  const mealCharge = meals.reduce((sum, line) => sum + line.total, 0);
+  const subtotal = roomSubtotal + extraCharge + mealCharge;
   const roomPrice = totalNights > 0 ? Math.round(roomTotal(selectedRoom) / totalNights) : selectedRoom?.base_price || 0;
   const taxes = Math.round(subtotal * 0.18);
   const totalPrice = subtotal + taxes;
@@ -237,6 +245,7 @@ const Booking = () => {
         guests_count: guestCount,
         room_count: roomCount,
         extra_bed_total: extraCharge,
+        selected_meals: meals.map(line => line.meal),
         guest_name: `${formData.firstName} ${formData.lastName}`,
         guest_email: formData.email,
         guest_phone: formData.phone || null,
@@ -580,6 +589,8 @@ const Booking = () => {
                   </div>
                 </div>
 
+                <MealSelection options={mealOptions} selected={selectedMeals} onChange={setSelectedMeals} />
+
                 {/* Booking Summary */}
                 <div className="bg-secondary/30 rounded-2xl p-8">
                   <h3 className="heading-card text-foreground mb-6">Booking Summary</h3>
@@ -613,6 +624,7 @@ const Booking = () => {
                     </div>)}
                     <div className="flex justify-between"><span className="text-muted-foreground">Rooms ({roomCount} × {totalNights} nights)</span><span>₹{roomSubtotal.toLocaleString()}</span></div>
                     {selectedRoom && guestCount > selectedRoom.max_occupancy * roomCount && <div className="flex justify-between"><span className="text-muted-foreground">Extra bed × {totalNights} nights</span><span>₹{extraCharge.toLocaleString()}</span></div>}
+                    <MealBreakdown value={meals} />
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Subtotal ({totalNights} nights)</span>
                       <span className="text-foreground">₹{subtotal.toLocaleString()}</span>

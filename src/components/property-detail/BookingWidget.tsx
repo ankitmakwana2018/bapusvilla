@@ -1,3 +1,6 @@
+import { mealLines, readMealOptions } from '@/lib/mealPricing';
+import { MealSelection } from '@/components/property-detail/MealSelection';
+import { MealBreakdown } from '@/components/property-detail/MealBreakdown';
 import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Calendar, Users, ChevronDown, Plus, Minus } from 'lucide-react';
@@ -33,6 +36,7 @@ export const BookingWidget = ({ property, selectedRoom, priceRules = [] }: Booki
 
   const [checkIn, setCheckIn] = useState<Date | undefined>(initialCheckIn);
   const [checkOut, setCheckOut] = useState<Date | undefined>(initialCheckOut);
+  const [selectedMeals, setSelectedMeals] = useState<string[]>([]);
   const [guests, setGuests] = useState(initialGuests);
   const [roomCount, setRoomCount] = useState(1);
   const [pendingGuests, setPendingGuests] = useState<number | null>(null);
@@ -42,6 +46,7 @@ export const BookingWidget = ({ property, selectedRoom, priceRules = [] }: Booki
 
   useEffect(() => {
     setRoomCount(1);
+    setSelectedMeals([]);
     if (selectedRoom && guests > selectedRoom.maxGuests + 1) setPendingGuests(guests);
   }, [selectedRoom?.id]);
 
@@ -65,7 +70,10 @@ export const BookingWidget = ({ property, selectedRoom, priceRules = [] }: Booki
   const hasDatePrice = nights > 0 && singleRoomSubtotal !== basePrice * nights;
   const roomSubtotal = singleRoomSubtotal * roomCount;
   const extraCharge = selectedRoom ? extraBedTotal(guests, selectedRoom.maxGuests, roomCount, selectedRoom.extraBedPrice ?? 0, nights) : 0;
-  const subtotal = roomSubtotal + extraCharge;
+  const mealOptions = readMealOptions(selectedRoom?.mealOptions);
+  const meals = mealLines(mealOptions, selectedMeals, guests, nights);
+  const mealCharge = meals.reduce((sum, line) => sum + line.total, 0);
+  const subtotal = roomSubtotal + extraCharge + mealCharge;
   const taxes = Math.round(subtotal * 0.18);
   const total = subtotal + taxes;
 
@@ -101,6 +109,7 @@ export const BookingWidget = ({ property, selectedRoom, priceRules = [] }: Booki
       checkOut: format(checkOut, 'yyyy-MM-dd'),
       guests: guests.toString(),
       rooms: roomCount.toString(),
+      meals: meals.map(line => line.meal).join(','),
     });
     navigate(`/booking?${params.toString()}`);
   };
@@ -228,6 +237,8 @@ export const BookingWidget = ({ property, selectedRoom, priceRules = [] }: Booki
         onClose={() => { setPendingGuests(null); if (selectedRoom && !allocation) setGuests((selectedRoom.maxGuests + 1) * roomCount); }}
         onConfirm={(count, rooms) => { setGuests(count); setRoomCount(rooms); setPendingGuests(null); }} />
 
+      <MealSelection options={mealOptions} selected={selectedMeals} onChange={setSelectedMeals} />
+
       {/* Price Breakdown */}
       {nights > 0 && (
         <div className="space-y-3 pt-4 border-t border-border">
@@ -240,6 +251,7 @@ export const BookingWidget = ({ property, selectedRoom, priceRules = [] }: Booki
           {selectedRoom && guests > selectedRoom.maxGuests * roomCount && <div className="flex justify-between text-sm">
             <span className="text-muted-foreground">Extra bed × {nights} nights</span><span>₹{extraCharge.toLocaleString()}</span>
           </div>}
+          <MealBreakdown value={meals} />
           <div className="flex justify-between text-sm">
             <span className="text-muted-foreground">Taxes & fees</span>
             <span>₹{taxes.toLocaleString()}</span>
