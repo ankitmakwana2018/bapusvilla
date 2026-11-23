@@ -1,4 +1,5 @@
 import { MealBreakdown } from '@/components/property-detail/MealBreakdown';
+import { canViewPropertyDetails } from '@/lib/bookingDetails';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Header } from '@/components/layout/Header';
@@ -469,8 +470,10 @@ const MyBookings = () => {
                         </div>
                       )}
 
-                      {/* Property Details Toggle */}
+                      {/* Property details are revealed only after payment confirmation. */}
                       <div className="mt-4 pt-4 border-t">
+                        {canViewPropertyDetails(booking.payment_status) ? (
+                          <>
                         <Button
                           variant="ghost"
                           size="sm"
@@ -579,6 +582,12 @@ const MyBookings = () => {
                               </div>
                             </div>
                           </div>
+                        )}
+                          </>
+                        ) : (
+                          <p className="text-sm text-muted-foreground text-center">
+                            Property details will be available after payment confirmation.
+                          </p>
                         )}
                       </div>
                     </CardContent>

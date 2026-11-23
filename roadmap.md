@@ -1,3 +1,6 @@
+# Booking property details
+- [x] Hide property address, map, and contact details until payment is confirmed; test paid and unpaid states.
+
 # Meal options
 - [x] Add room meal availability and prices to creation/edit forms.
 - [x] Add guest meal selections, complimentary breakfast, and server-enforced totals (per guest per day confirmed).
