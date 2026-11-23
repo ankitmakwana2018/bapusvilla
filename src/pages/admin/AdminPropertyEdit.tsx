@@ -132,7 +132,7 @@ export default function AdminPropertyEdit() {
 
   const uploadImage = async (file: File, folder: string): Promise<string | null> => {
     const fileExt = file.name.split('.').pop();
-    const fileName = `${folder}/${crypto.randomUUID()}.${fileExt}`;
+    const fileName = `${user?.id}/${folder}/${crypto.randomUUID()}.${fileExt}`;
 
     const { error } = await supabase.storage
       .from('property-images')
