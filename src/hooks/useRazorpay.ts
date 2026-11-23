@@ -1,6 +1,8 @@
 import { useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { FunctionsHttpError } from "@supabase/supabase-js";
+import { loadRazorpay } from "@/lib/razorpayLoader";
 
 interface RazorpayOptions {
   amount: number;
@@ -11,6 +13,7 @@ interface RazorpayOptions {
   propertyName: string;
   onSuccess?: (paymentId: string) => void;
   onFailure?: (error: string) => void;
+  onDismiss?: () => void;
 }
 
 declare global {
@@ -23,30 +26,12 @@ export function useRazorpay() {
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
 
-  const loadRazorpayScript = useCallback((): Promise<boolean> => {
-    return new Promise((resolve) => {
-      if (window.Razorpay) {
-        resolve(true);
-        return;
-      }
-
-      const script = document.createElement("script");
-      script.src = "https://checkout.razorpay.com/v1/checkout.js";
-      script.onload = () => resolve(true);
-      script.onerror = () => resolve(false);
-      document.body.appendChild(script);
-    });
-  }, []);
-
   const initiatePayment = useCallback(async (options: RazorpayOptions) => {
     setIsLoading(true);
 
     try {
       // Load Razorpay script
-      const scriptLoaded = await loadRazorpayScript();
-      if (!scriptLoaded) {
-        throw new Error("Failed to load Razorpay SDK");
-      }
+      await loadRazorpay();
 
       // Create order
       const { data: orderData, error: orderError } = await supabase.functions.invoke(
@@ -66,10 +51,12 @@ export function useRazorpay() {
       );
 
       if (orderError || !orderData) {
+        if (orderError instanceof FunctionsHttpError) {
+          const details = await orderError.context.json().catch(() => null);
+          throw new Error(details?.error || details?.message || orderError.message);
+        }
         throw new Error(orderError?.message || "Failed to create payment order");
       }
-
-      console.log("Razorpay order created:", orderData);
 
       // Open Razorpay checkout
       const razorpayOptions = {
@@ -88,8 +75,6 @@ export function useRazorpay() {
           color: "#0f766e",
         },
         handler: async (response: any) => {
-          console.log("Payment successful:", response);
-          
           try {
             // Verify payment
             const { data: verifyData, error: verifyError } = await supabase.functions.invoke(
@@ -126,15 +111,13 @@ export function useRazorpay() {
         },
         modal: {
           ondismiss: () => {
-            console.log("Payment modal dismissed");
             setIsLoading(false);
+            options.onDismiss?.();
           },
         },
       };
 
       const razorpay = new window.Razorpay(razorpayOptions);
-      razorpay.open();
-
       razorpay.on("payment.failed", (response: any) => {
         console.error("Payment failed:", response.error);
         toast({
@@ -144,6 +127,7 @@ export function useRazorpay() {
         });
         options.onFailure?.(response.error.description);
       });
+      razorpay.open();
     } catch (error: any) {
       console.error("Payment initiation error:", error);
       toast({
@@ -155,7 +139,7 @@ export function useRazorpay() {
     } finally {
       setIsLoading(false);
     }
-  }, [loadRazorpayScript, toast]);
+  }, [toast]);
 
   return { initiatePayment, isLoading };
 }

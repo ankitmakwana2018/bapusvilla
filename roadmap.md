@@ -1,3 +1,7 @@
+# Razorpay checkout recovery
+- [x] Add bounded SDK retries and reset Pay Now after checkout closes.
+- [x] Verify retry recovery and signed-in checkout opening with a temporary booking; no charge made and test booking removed.
+
 # Resume booking edits
 - [x] Open the booking page with cancelled booking details filled in.
 - [x] Save edits and reconfirm the same reservation with recalculated totals.

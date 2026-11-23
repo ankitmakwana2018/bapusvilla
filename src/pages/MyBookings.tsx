@@ -245,6 +245,9 @@ const MyBookings = () => {
       onFailure: () => {
         setPayingBookingId(null);
       },
+      onDismiss: () => {
+        setPayingBookingId(null);
+      },
     });
   };
 
