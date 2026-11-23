@@ -65,10 +65,6 @@ export default function AdminPropertyEdit() {
         .from('property_amenities')
         .select('amenity_id')
         .eq('property_id', id);
-      const { data: pricingRows } = await supabase
-        .from('room_pricing')
-        .select('*')
-        .in('room_type_id', (roomTypes || []).map(r => r.id));
 
       // Fetch property images
       const { data: propertyImages } = await supabase
@@ -82,6 +78,10 @@ export default function AdminPropertyEdit() {
         .from('room_types')
         .select('*')
         .eq('property_id', id);
+      const { data: pricingRows } = await supabase
+        .from('room_pricing')
+        .select('*')
+        .in('room_type_id', (roomTypes || []).map(r => r.id));
 
       // Update form data
       updateFormData({
