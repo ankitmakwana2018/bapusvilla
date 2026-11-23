@@ -36,6 +36,13 @@
       "when": 1795409710853,
       "tag": "0004_guest_cancel_resume_booking",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795410555309,
+      "tag": "0005_edit_and_reconfirm_cancelled_booking",
+      "breakpoints": true
     }
   ]
 }

@@ -1,3 +1,8 @@
+# Resume booking edits
+- [x] Open the booking page with cancelled booking details filled in.
+- [x] Save edits and reconfirm the same reservation with recalculated totals.
+- [x] Test the signed-in resume, edit, save, and refresh flow.
+
 # Booking property details
 - [x] Hide property address, map, and contact details until payment is confirmed; test paid and unpaid states.
 

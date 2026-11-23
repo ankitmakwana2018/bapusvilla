@@ -1,5 +1,6 @@
 import { MealBreakdown } from '@/components/property-detail/MealBreakdown';
 import { canViewPropertyDetails } from '@/lib/bookingDetails';
+import { canEditCancelledBooking } from '@/lib/resumeBooking';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Header } from '@/components/layout/Header';
@@ -252,14 +253,8 @@ const MyBookings = () => {
     setCancelDialogOpen(true);
   };
 
-  const handleResumeBooking = async (booking: Booking) => {
-    const { error } = await supabase.rpc('resume_my_booking', { _booking_id: booking.id });
-    if (error) {
-      toast.error('This booking cannot be resumed.');
-      return;
-    }
-    setBookings(prev => prev.map(b => b.id === booking.id ? { ...b, status: 'pending' } : b));
-    toast.success('Booking resumed — awaiting confirmation');
+  const handleResumeBooking = (booking: Booking) => {
+    navigate(`/booking?${new URLSearchParams({ property: booking.property_id, resume: booking.id })}`);
   };
 
   const handleCancelBooking = async () => {
@@ -435,7 +430,7 @@ const MyBookings = () => {
                           </div>
                         )}
 
-                        {booking.status === 'cancelled' && (
+                        {canEditCancelledBooking(booking) && (
                           <Button size="sm" variant="outline" onClick={() => handleResumeBooking(booking)}>
                             Resume Booking
                           </Button>

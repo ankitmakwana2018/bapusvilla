@@ -435,6 +435,22 @@ export type Database = {
         Returns: undefined
       }
       cancel_my_booking: { Args: { _booking_id: string }; Returns: undefined }
+      edit_and_resume_my_booking: {
+        Args: {
+          _booking_id: string
+          _check_in: string
+          _check_out: string
+          _guest_email: string
+          _guest_name: string
+          _guest_phone: string
+          _guests_count: number
+          _room_count: number
+          _room_type_id: string
+          _selected_meals: string[]
+          _special_requests: string
+        }
+        Returns: undefined
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

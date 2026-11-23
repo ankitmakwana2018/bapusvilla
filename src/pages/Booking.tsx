@@ -14,6 +14,7 @@ import { format, differenceInDays } from 'date-fns';
 import { stayTotal, PriceRule } from '@/lib/roomPricing';
 import { allocateGuests, extraBedTotal, requiredRooms } from '@/lib/guestPricing';
 import { ExtraRoomDialog } from '@/components/property-detail/ExtraRoomDialog';
+import { canEditCancelledBooking, resumedGuestDetails } from '@/lib/resumeBooking';
 
 interface RoomType {
   id: string;
@@ -57,6 +58,8 @@ const Booking = () => {
   // Get params from URL
   const propertySlug = searchParams.get('property');
   const roomId = searchParams.get('room');
+  const resumeId = searchParams.get('resume');
+  const [resumeReady, setResumeReady] = useState(false);
   const initialCheckIn = searchParams.get('checkIn') || '';
   const initialCheckOut = searchParams.get('checkOut') || '';
   const initialGuests = parseInt(searchParams.get('guests') || '2');
@@ -92,8 +95,22 @@ const Booking = () => {
         setLoading(false);
         return;
       }
+      if (resumeId && !user) return;
 
       try {
+        let savedBooking = null;
+        if (resumeId && user) {
+          const { data, error } = await supabase.from('bookings').select('*')
+            .eq('id', resumeId).eq('user_id', user.id).single();
+          if (error) throw error;
+          if (!canEditCancelledBooking(data) || data.property_id !== propertySlug) {
+            throw new Error('This booking is no longer available to edit.');
+          }
+          savedBooking = data;
+          setFormData(resumedGuestDetails(data));
+          setRoomCount(data.room_count);
+          setSelectedMeals(data.selected_meals);
+        }
         // First try to fetch property by ID (UUID format)
         let propertyData = null;
         let propertyError = null;
@@ -143,28 +160,30 @@ const Booking = () => {
           }
           
           // Pre-select room if roomId is provided
-          if (roomId) {
-            const preSelectedRoom = roomsData?.find(r => r.id === roomId);
+          if (roomId || savedBooking) {
+            const preSelectedRoom = roomsData?.find(r => r.id === (savedBooking?.room_type_id || roomId));
             if (preSelectedRoom) {
               setSelectedRoom(preSelectedRoom);
-              setStep(3); // Skip to details step if room is pre-selected
+              setStep(savedBooking ? 1 : 3);
             }
           }
+          if (savedBooking) setResumeReady(true);
         }
       } catch (error) {
         console.error('Error fetching data:', error);
         toast({
           title: 'Error',
-          description: 'Failed to load booking details.',
+          description: error instanceof Error ? error.message : 'Failed to load booking details.',
           variant: 'destructive',
         });
+        if (resumeId) navigate('/my-bookings');
       } finally {
         setLoading(false);
       }
     };
 
     fetchData();
-  }, [propertySlug, roomId, toast]);
+  }, [propertySlug, roomId, resumeId, user?.id, toast, navigate]);
 
   // Update email when user loads
   useEffect(() => {
@@ -193,6 +212,7 @@ const Booking = () => {
 
   const selectRoom = (room: RoomType) => {
     setSelectedRoom(room);
+    setSelectedMeals(prev => prev.filter(meal => readMealOptions(room.meal_options)[meal as 'breakfast' | 'lunch' | 'dinner']?.available));
     if (!allocateGuests(guestCount, room.max_occupancy, roomCount) || roomCount > room.total_rooms) {
       setPendingRoom(room);
       setPendingAdults(formData.adults);
@@ -232,11 +252,12 @@ const Booking = () => {
     }
 
     if (!validateRooms()) return;
-    if (totalNights <= 0) { toast({ title: 'Please select valid dates', variant: 'destructive' }); setStep(1); return; }
+    if (totalNights <= 0 || formData.checkIn < format(new Date(), 'yyyy-MM-dd')) { toast({ title: 'Please select valid dates', variant: 'destructive' }); setStep(1); return; }
+    if (resumeId && !resumeReady) return;
     setSubmitting(true);
 
     try {
-      const { error } = await supabase.from('bookings').insert({
+      const bookingInput = {
         user_id: user.id,
         property_id: property.id,
         room_type_id: selectedRoom.id,
@@ -252,12 +273,27 @@ const Booking = () => {
         special_requests: formData.specialRequests || null,
         total_amount: totalPrice,
         status: 'pending',
-      });
+      };
+      const { error } = resumeId
+        ? await supabase.rpc('edit_and_resume_my_booking', {
+            _booking_id: resumeId,
+            _room_type_id: selectedRoom.id,
+            _check_in: formData.checkIn,
+            _check_out: formData.checkOut,
+            _guests_count: guestCount,
+            _room_count: roomCount,
+            _selected_meals: bookingInput.selected_meals,
+            _guest_name: bookingInput.guest_name,
+            _guest_email: formData.email,
+            _guest_phone: formData.phone,
+            _special_requests: formData.specialRequests,
+          })
+        : await supabase.from('bookings').insert(bookingInput);
 
       if (error) throw error;
 
       toast({
-        title: 'Booking Submitted!',
+        title: resumeId ? 'Booking Reconfirmed!' : 'Booking Submitted!',
         description: "Your booking request has been submitted. We'll confirm it shortly.",
       });
       
@@ -310,7 +346,7 @@ const Booking = () => {
         <div className="container mx-auto px-4">
           {/* Page Header */}
           <div className="text-center py-12">
-            <span className="text-label text-primary mb-4 block">Reserve Your Stay</span>
+            <span className="text-label text-primary mb-4 block">{resumeId ? 'Edit Your Booking' : 'Reserve Your Stay'}</span>
             <h1 className="heading-section text-foreground mb-2">
               {property.name}
             </h1>
@@ -360,6 +396,7 @@ const Booking = () => {
                       <CalendarDays className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
                       <input
                         type="date"
+                        aria-label="Check In"
                         value={formData.checkIn}
                         onChange={(e) => setFormData({ ...formData, checkIn: e.target.value })}
                         min={new Date().toISOString().split('T')[0]}
@@ -373,6 +410,7 @@ const Booking = () => {
                       <CalendarDays className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
                       <input
                         type="date"
+                        aria-label="Check Out"
                         value={formData.checkOut}
                         onChange={(e) => setFormData({ ...formData, checkOut: e.target.value })}
                         min={formData.checkIn || new Date().toISOString().split('T')[0]}
@@ -540,6 +578,7 @@ const Booking = () => {
                       <label className="text-label text-muted-foreground mb-2 block">First Name *</label>
                       <input
                         type="text"
+                        aria-label="First Name"
                         required
                         value={formData.firstName}
                         onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
@@ -550,7 +589,7 @@ const Booking = () => {
                       <label className="text-label text-muted-foreground mb-2 block">Last Name *</label>
                       <input
                         type="text"
-                        required
+                        aria-label="Last Name"
                         value={formData.lastName}
                         onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
                         className="w-full h-12 px-4 rounded-lg bg-background border border-input focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all outline-none"
@@ -560,6 +599,7 @@ const Booking = () => {
                       <label className="text-label text-muted-foreground mb-2 block">Email *</label>
                       <input
                         type="email"
+                        aria-label="Email"
                         required
                         value={formData.email}
                         onChange={(e) => setFormData({ ...formData, email: e.target.value })}
@@ -570,6 +610,7 @@ const Booking = () => {
                       <label className="text-label text-muted-foreground mb-2 block">Phone *</label>
                       <input
                         type="tel"
+                        aria-label="Phone"
                         required
                         value={formData.phone}
                         onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
@@ -580,6 +621,7 @@ const Booking = () => {
                   <div className="mt-6">
                     <label className="text-label text-muted-foreground mb-2 block">Special Requests</label>
                     <textarea
+                      aria-label="Special Requests"
                       value={formData.specialRequests}
                       onChange={(e) => setFormData({ ...formData, specialRequests: e.target.value })}
                       rows={4}
@@ -665,7 +707,7 @@ const Booking = () => {
                         Submitting...
                       </>
                     ) : (
-                      'Confirm Booking'
+                      resumeId ? 'Reconfirm Booking' : 'Confirm Booking'
                     )}
                   </Button>
                 </div>
