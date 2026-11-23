@@ -13,6 +13,7 @@ import { getPropertyBySlug, type Property, type Room } from '@/data/properties';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { Skeleton } from '@/components/ui/skeleton';
+import type { PriceRule } from '@/lib/roomPricing';
 
 const PropertyDetail = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -20,6 +21,7 @@ const PropertyDetail = () => {
   const [loading, setLoading] = useState(true);
   const [selectedRoom, setSelectedRoom] = useState<Room | null>(null);
   const [isFavorite, setIsFavorite] = useState(false);
+  const [priceRules, setPriceRules] = useState<PriceRule[]>([]);
 
   useEffect(() => {
     const fetchProperty = async () => {
@@ -116,6 +118,15 @@ const PropertyDetail = () => {
           };
 
           setProperty(mappedProperty);
+
+          const roomIds = (data.room_types || []).map((rt: any) => rt.id);
+          if (roomIds.length) {
+            const { data: rules } = await supabase
+              .from('room_pricing')
+              .select('room_type_id, start_date, end_date, price')
+              .in('room_type_id', roomIds);
+            setPriceRules(rules || []);
+          }
         } else {
           // Fallback to static data by slug
           const staticProperty = getPropertyBySlug(slug);
@@ -273,7 +284,7 @@ const PropertyDetail = () => {
 
             {/* Right Column - Booking Widget */}
             <div id="booking-widget">
-              <BookingWidget property={property} selectedRoom={selectedRoom} />
+              <BookingWidget property={property} selectedRoom={selectedRoom} priceRules={priceRules} />
             </div>
           </div>
         </section>

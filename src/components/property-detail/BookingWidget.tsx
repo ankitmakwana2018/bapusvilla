@@ -8,13 +8,15 @@ import { format, differenceInDays, addDays } from 'date-fns';
 import type { Property, Room } from '@/data/properties';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
+import { stayTotal, type PriceRule } from '@/lib/roomPricing';
 
 interface BookingWidgetProps {
   property: Property;
   selectedRoom: Room | null;
+  priceRules?: PriceRule[];
 }
 
-export const BookingWidget = ({ property, selectedRoom }: BookingWidgetProps) => {
+export const BookingWidget = ({ property, selectedRoom, priceRules = [] }: BookingWidgetProps) => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [searchParams] = useSearchParams();
@@ -35,8 +37,13 @@ export const BookingWidget = ({ property, selectedRoom }: BookingWidgetProps) =>
   const [isGuestsOpen, setIsGuestsOpen] = useState(false);
 
   const nights = checkIn && checkOut ? differenceInDays(checkOut, checkIn) : 0;
-  const roomPrice = selectedRoom?.price || property.priceFrom;
-  const subtotal = roomPrice * nights;
+  const basePrice = Number(selectedRoom?.price || property.priceFrom);
+  // Date-wise prices override the base price night by night.
+  const subtotal = selectedRoom && checkIn && checkOut && nights > 0
+    ? stayTotal(selectedRoom.id, basePrice, format(checkIn, 'yyyy-MM-dd'), format(checkOut, 'yyyy-MM-dd'), priceRules)
+    : basePrice * nights;
+  const roomPrice = nights > 0 ? Math.round(subtotal / nights) : basePrice;
+  const hasDatePrice = nights > 0 && subtotal !== basePrice * nights;
   const taxes = Math.round(subtotal * 0.18);
   const total = subtotal + taxes;
 
@@ -77,8 +84,13 @@ export const BookingWidget = ({ property, selectedRoom }: BookingWidgetProps) =>
         <span className="text-3xl font-serif font-semibold text-primary">
           ₹{roomPrice.toLocaleString()}
         </span>
-        <span className="text-muted-foreground">/night</span>
+        <span className="text-muted-foreground">/night{hasDatePrice ? ' (avg)' : ''}</span>
       </div>
+      {hasDatePrice && (
+        <p className="-mt-4 text-xs text-muted-foreground">
+          Special price for your dates (regular ₹{basePrice.toLocaleString()}/night)
+        </p>
+      )}
 
       {/* Selected Room */}
       {selectedRoom && (
