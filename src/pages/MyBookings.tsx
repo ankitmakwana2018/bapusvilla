@@ -252,16 +252,23 @@ const MyBookings = () => {
     setCancelDialogOpen(true);
   };
 
+  const handleResumeBooking = async (booking: Booking) => {
+    const { error } = await supabase.rpc('resume_my_booking', { _booking_id: booking.id });
+    if (error) {
+      toast.error('This booking cannot be resumed.');
+      return;
+    }
+    setBookings(prev => prev.map(b => b.id === booking.id ? { ...b, status: 'pending' } : b));
+    toast.success('Booking resumed — awaiting confirmation');
+  };
+
   const handleCancelBooking = async () => {
     if (!bookingToCancel) return;
 
     setCancellingBooking(true);
 
     try {
-      const { error } = await supabase
-        .from('bookings')
-        .update({ status: 'cancelled' })
-        .eq('id', bookingToCancel.id);
+      const { error } = await supabase.rpc('cancel_my_booking', { _booking_id: bookingToCancel.id });
 
       if (error) throw error;
 
@@ -426,6 +433,12 @@ const MyBookings = () => {
                               Cancel
                             </Button>
                           </div>
+                        )}
+
+                        {booking.status === 'cancelled' && (
+                          <Button size="sm" variant="outline" onClick={() => handleResumeBooking(booking)}>
+                            Resume Booking
+                          </Button>
                         )}
 
                         {booking.payment_status === 'paid' && (

@@ -29,6 +29,13 @@
       "when": 1795408095564,
       "tag": "0003_room_meals_and_booking_billing",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795409710853,
+      "tag": "0004_guest_cancel_resume_booking",
+      "breakpoints": true
     }
   ]
 }
