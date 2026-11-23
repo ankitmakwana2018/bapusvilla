@@ -8,6 +8,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { format, differenceInDays } from 'date-fns';
+import { stayTotal, PriceRule } from '@/lib/roomPricing';
 
 interface RoomType {
   id: string;
@@ -38,6 +39,7 @@ const Booking = () => {
   const [property, setProperty] = useState<Property | null>(null);
   const [roomTypes, setRoomTypes] = useState<RoomType[]>([]);
   const [selectedRoom, setSelectedRoom] = useState<RoomType | null>(null);
+  const [priceRules, setPriceRules] = useState<PriceRule[]>([]);
   
   // Get params from URL
   const propertySlug = searchParams.get('property');
@@ -119,6 +121,13 @@ const Booking = () => {
           if (roomsError) throw roomsError;
           
           setRoomTypes(roomsData || []);
+          if (roomsData?.length) {
+            const { data: rules } = await supabase
+              .from('room_pricing')
+              .select('room_type_id, start_date, end_date, price')
+              .in('room_type_id', roomsData.map(r => r.id));
+            setPriceRules(rules || []);
+          }
           
           // Pre-select room if roomId is provided
           if (roomId) {
@@ -155,8 +164,10 @@ const Booking = () => {
     ? differenceInDays(new Date(formData.checkOut), new Date(formData.checkIn))
     : 0;
 
-  const roomPrice = selectedRoom?.base_price || 0;
-  const subtotal = roomPrice * totalNights;
+  const roomTotal = (room: RoomType | null) =>
+    room ? stayTotal(room.id, room.base_price, formData.checkIn, formData.checkOut, priceRules) : 0;
+  const subtotal = roomTotal(selectedRoom);
+  const roomPrice = totalNights > 0 ? Math.round(subtotal / totalNights) : selectedRoom?.base_price || 0;
   const taxes = Math.round(subtotal * 0.18);
   const totalPrice = subtotal + taxes;
 
@@ -435,7 +446,7 @@ const Booking = () => {
                           <div className="flex items-center justify-between mt-4">
                             <div>
                               <span className="text-2xl font-serif font-semibold text-primary">
-                                ₹{(room.base_price * totalNights).toLocaleString()}
+                                ₹{roomTotal(room).toLocaleString()}
                               </span>
                               <span className="text-sm text-muted-foreground"> total</span>
                             </div>

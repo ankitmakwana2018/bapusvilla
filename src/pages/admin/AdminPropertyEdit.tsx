@@ -1,3 +1,4 @@
+import { saveRoomPricing } from '@/lib/roomPricing';
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { ArrowLeft, Loader2 } from 'lucide-react';
@@ -64,6 +65,10 @@ export default function AdminPropertyEdit() {
         .from('property_amenities')
         .select('amenity_id')
         .eq('property_id', id);
+      const { data: pricingRows } = await supabase
+        .from('room_pricing')
+        .select('*')
+        .in('room_type_id', (roomTypes || []).map(r => r.id));
 
       // Fetch property images
       const { data: propertyImages } = await supabase
@@ -103,7 +108,13 @@ export default function AdminPropertyEdit() {
           roomSize: room.room_size || '',
           totalRooms: room.total_rooms,
           imagePreview: room.image_url || undefined,
-          datePricing: [],
+          datePricing: (pricingRows || []).filter(p => p.room_type_id === room.id).map(p => ({
+            id: p.id,
+            startDate: new Date(p.start_date + 'T00:00:00'),
+            endDate: new Date(p.end_date + 'T00:00:00'),
+            price: Number(p.price),
+            label: p.label || '',
+          })),
         })),
       });
     } catch (error) {
@@ -236,9 +247,10 @@ export default function AdminPropertyEdit() {
               image_url: roomImageUrl,
             })
             .eq('id', room.id);
+          await saveRoomPricing(room.id, room.datePricing);
         } else {
           // Insert new room
-          await supabase.from('room_types').insert({
+          const { data: newRoom } = await supabase.from('room_types').insert({
             property_id: id,
             name: room.name,
             description: room.description,
@@ -248,7 +260,8 @@ export default function AdminPropertyEdit() {
             room_size: room.roomSize,
             total_rooms: room.totalRooms,
             image_url: roomImageUrl,
-          });
+          }).select('id').single();
+          if (newRoom) await saveRoomPricing(newRoom.id, room.datePricing);
         }
       }
 

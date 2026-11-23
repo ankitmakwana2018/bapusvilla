@@ -1,3 +1,4 @@
+import { saveRoomPricing } from '@/lib/roomPricing';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -147,7 +148,7 @@ export default function AdminPropertyNew() {
           }
         }
 
-        await supabase.from('room_types').insert({
+        const { data: newRoom } = await supabase.from('room_types').insert({
           property_id: property.id,
           name: room.name,
           description: room.description,
@@ -157,7 +158,8 @@ export default function AdminPropertyNew() {
           bed_type: room.bedType,
           room_size: room.roomSize,
           image_url: roomImageUrl
-        });
+        }).select('id').single();
+        if (newRoom) await saveRoomPricing(newRoom.id, room.datePricing);
       }
 
       toast({
