@@ -9,12 +9,16 @@ import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { format, differenceInDays } from 'date-fns';
 import { stayTotal, PriceRule } from '@/lib/roomPricing';
+import { allocateGuests, extraBedTotal, requiredRooms } from '@/lib/guestPricing';
+import { ExtraRoomDialog } from '@/components/property-detail/ExtraRoomDialog';
 
 interface RoomType {
   id: string;
   name: string;
   base_price: number;
   max_occupancy: number;
+  extra_bed_price: number;
+  total_rooms: number;
   image_url: string | null;
   description: string | null;
 }
@@ -39,6 +43,10 @@ const Booking = () => {
   const [property, setProperty] = useState<Property | null>(null);
   const [roomTypes, setRoomTypes] = useState<RoomType[]>([]);
   const [selectedRoom, setSelectedRoom] = useState<RoomType | null>(null);
+  const [roomCount, setRoomCount] = useState(Math.max(1, parseInt(searchParams.get('rooms') || '1') || 1));
+  const [pendingGuests, setPendingGuests] = useState<number | null>(null);
+  const [pendingAdults, setPendingAdults] = useState<number | null>(null);
+  const [pendingRoom, setPendingRoom] = useState<RoomType | null>(null);
   const [priceRules, setPriceRules] = useState<PriceRule[]>([]);
   
   // Get params from URL
@@ -166,10 +174,42 @@ const Booking = () => {
 
   const roomTotal = (room: RoomType | null) =>
     room ? stayTotal(room.id, room.base_price, formData.checkIn, formData.checkOut, priceRules) : 0;
-  const subtotal = roomTotal(selectedRoom);
-  const roomPrice = totalNights > 0 ? Math.round(subtotal / totalNights) : selectedRoom?.base_price || 0;
+  const guestCount = formData.adults + formData.children;
+  const allocation = selectedRoom ? allocateGuests(guestCount, selectedRoom.max_occupancy, roomCount) : null;
+  const roomSubtotal = roomTotal(selectedRoom) * roomCount;
+  const extraCharge = selectedRoom ? extraBedTotal(guestCount, selectedRoom.max_occupancy, roomCount, selectedRoom.extra_bed_price, totalNights) : 0;
+  const subtotal = roomSubtotal + extraCharge;
+  const roomPrice = totalNights > 0 ? Math.round(roomTotal(selectedRoom) / totalNights) : selectedRoom?.base_price || 0;
   const taxes = Math.round(subtotal * 0.18);
   const totalPrice = subtotal + taxes;
+
+  const selectRoom = (room: RoomType) => {
+    setSelectedRoom(room);
+    if (!allocateGuests(guestCount, room.max_occupancy, roomCount) || roomCount > room.total_rooms) {
+      setPendingRoom(room);
+      setPendingAdults(formData.adults);
+      setPendingGuests(guestCount);
+    }
+  };
+  const changeGuestCounts = (adults: number, children: number) => {
+    if (selectedRoom && adults + children > (selectedRoom.max_occupancy + 1) * roomCount) {
+      setPendingRoom(selectedRoom);
+      setPendingAdults(adults);
+      setPendingGuests(adults + children);
+      return;
+    }
+    setFormData(prev => ({ ...prev, adults, children }));
+    if (selectedRoom) setRoomCount(Math.min(roomCount, requiredRooms(adults + children, selectedRoom.max_occupancy)));
+  };
+  const validateRooms = () => {
+    if (selectedRoom && (!allocation || roomCount > selectedRoom.total_rooms)) {
+      setPendingRoom(selectedRoom);
+      setPendingAdults(formData.adults);
+      setPendingGuests(guestCount);
+      return false;
+    }
+    return true;
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -183,6 +223,8 @@ const Booking = () => {
       return;
     }
 
+    if (!validateRooms()) return;
+    if (totalNights <= 0) { toast({ title: 'Please select valid dates', variant: 'destructive' }); setStep(1); return; }
     setSubmitting(true);
 
     try {
@@ -192,7 +234,9 @@ const Booking = () => {
         room_type_id: selectedRoom.id,
         check_in: formData.checkIn,
         check_out: formData.checkOut,
-        guests_count: formData.adults + formData.children,
+        guests_count: guestCount,
+        room_count: roomCount,
+        extra_bed_total: extraCharge,
         guest_name: `${formData.firstName} ${formData.lastName}`,
         guest_email: formData.email,
         guest_phone: formData.phone || null,
@@ -337,21 +381,21 @@ const Booking = () => {
                       <p className="text-sm text-muted-foreground">Ages 13+</p>
                     </div>
                     <div className="flex items-center gap-3">
-                      <button
+                      <Button variant="outline" size="icon"
                         type="button"
-                        onClick={() => setFormData({ ...formData, adults: Math.max(1, formData.adults - 1) })}
+                        aria-label="Remove adult" onClick={() => changeGuestCounts(Math.max(1, formData.adults - 1), formData.children)}
                         className="w-8 h-8 rounded-full bg-background border border-input flex items-center justify-center hover:border-primary transition-colors"
                       >
                         <Minus className="w-4 h-4" />
-                      </button>
+                      </Button>
                       <span className="w-8 text-center font-medium">{formData.adults}</span>
-                      <button
+                      <Button variant="outline" size="icon"
                         type="button"
-                        onClick={() => setFormData({ ...formData, adults: Math.min(12, formData.adults + 1) })}
+                        aria-label="Add adult" onClick={() => changeGuestCounts(formData.adults + 1, formData.children)}
                         className="w-8 h-8 rounded-full bg-background border border-input flex items-center justify-center hover:border-primary transition-colors"
                       >
                         <Plus className="w-4 h-4" />
-                      </button>
+                      </Button>
                     </div>
                   </div>
                   <div className="flex items-center justify-between p-4 rounded-lg bg-secondary/50">
@@ -360,21 +404,21 @@ const Booking = () => {
                       <p className="text-sm text-muted-foreground">Ages 2-12</p>
                     </div>
                     <div className="flex items-center gap-3">
-                      <button
+                      <Button variant="outline" size="icon"
                         type="button"
-                        onClick={() => setFormData({ ...formData, children: Math.max(0, formData.children - 1) })}
+                        aria-label="Remove child" onClick={() => changeGuestCounts(formData.adults, Math.max(0, formData.children - 1))}
                         className="w-8 h-8 rounded-full bg-background border border-input flex items-center justify-center hover:border-primary transition-colors"
                       >
                         <Minus className="w-4 h-4" />
-                      </button>
+                      </Button>
                       <span className="w-8 text-center font-medium">{formData.children}</span>
-                      <button
+                      <Button variant="outline" size="icon"
                         type="button"
-                        onClick={() => setFormData({ ...formData, children: Math.min(6, formData.children + 1) })}
+                        aria-label="Add child" onClick={() => changeGuestCounts(formData.adults, formData.children + 1)}
                         className="w-8 h-8 rounded-full bg-background border border-input flex items-center justify-center hover:border-primary transition-colors"
                       >
                         <Plus className="w-4 h-4" />
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 </div>
@@ -419,7 +463,7 @@ const Booking = () => {
                     {roomTypes.map((room) => (
                       <div
                         key={room.id}
-                        onClick={() => setSelectedRoom(room)}
+                        onClick={() => selectRoom(room)}
                         className={`flex flex-col md:flex-row bg-card rounded-2xl overflow-hidden shadow-soft cursor-pointer transition-all hover-lift ${
                           selectedRoom?.id === room.id ? 'ring-2 ring-primary' : ''
                         }`}
@@ -435,7 +479,7 @@ const Booking = () => {
                           <div>
                             <h3 className="heading-card text-foreground mb-2">{room.name}</h3>
                             <p className="text-sm text-muted-foreground">
-                              Up to {room.max_occupancy} guests
+                              {room.max_occupancy} guests + 1 extra (₹{room.extra_bed_price.toLocaleString()}/night)
                             </p>
                             {room.description && (
                               <p className="text-sm text-muted-foreground mt-2 line-clamp-2">
@@ -446,7 +490,7 @@ const Booking = () => {
                           <div className="flex items-center justify-between mt-4">
                             <div>
                               <span className="text-2xl font-serif font-semibold text-primary">
-                                ₹{roomTotal(room).toLocaleString()}
+                                ₹{(roomTotal(room) * roomCount + extraBedTotal(guestCount, room.max_occupancy, roomCount, room.extra_bed_price, totalNights)).toLocaleString()}
                               </span>
                               <span className="text-sm text-muted-foreground"> total</span>
                             </div>
@@ -468,7 +512,7 @@ const Booking = () => {
                   variant="default"
                   size="lg"
                   className="w-full"
-                  onClick={() => setStep(3)}
+                  onClick={() => { if (validateRooms()) setStep(3); }}
                   disabled={!selectedRoom}
                 >
                   Continue
@@ -546,7 +590,7 @@ const Booking = () => {
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Room</span>
-                      <span className="text-foreground">{selectedRoom?.name}</span>
+                      <span className="text-foreground">{selectedRoom?.name} × {roomCount}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Price per night</span>
@@ -564,6 +608,11 @@ const Booking = () => {
                         {formData.adults + formData.children} guests
                       </span>
                     </div>
+                    {allocation?.map((count, i) => <div key={i} className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Room {i + 1}</span><span>{count} guests{selectedRoom && count > selectedRoom.max_occupancy ? ' · 1 extra bed' : ''}</span>
+                    </div>)}
+                    <div className="flex justify-between"><span className="text-muted-foreground">Rooms ({roomCount} × {totalNights} nights)</span><span>₹{roomSubtotal.toLocaleString()}</span></div>
+                    {selectedRoom && guestCount > selectedRoom.max_occupancy * roomCount && <div className="flex justify-between"><span className="text-muted-foreground">Extra bed × {totalNights} nights</span><span>₹{extraCharge.toLocaleString()}</span></div>}
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Subtotal ({totalNights} nights)</span>
                       <span className="text-foreground">₹{subtotal.toLocaleString()}</span>
@@ -614,6 +663,9 @@ const Booking = () => {
         </div>
       </main>
 
+      <ExtraRoomDialog guests={pendingGuests} capacity={(pendingRoom || selectedRoom)?.max_occupancy || 2} totalRooms={(pendingRoom || selectedRoom)?.total_rooms || 1}
+        onClose={() => { setPendingGuests(null); setPendingRoom(null); setPendingAdults(null); if (!allocation) setStep(1); }}
+        onConfirm={(count, rooms) => { setRoomCount(rooms); setFormData(prev => ({ ...prev, adults: pendingAdults ?? count, children: count - (pendingAdults ?? count) })); setPendingGuests(null); setPendingRoom(null); setPendingAdults(null); }} />
       <Footer />
     </div>
   );

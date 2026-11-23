@@ -28,6 +28,7 @@ export default function AdminPropertyEdit() {
   const [currentStep, setCurrentStep] = useState(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [existingRoomIds, setExistingRoomIds] = useState<string[]>([]);
 
   const {
     formData,
@@ -83,6 +84,8 @@ export default function AdminPropertyEdit() {
         .select('*')
         .in('room_type_id', (roomTypes || []).map(r => r.id));
 
+      setExistingRoomIds((roomTypes || []).map(room => room.id));
+
       // Update form data
       updateFormData({
         name: property.name,
@@ -104,6 +107,7 @@ export default function AdminPropertyEdit() {
           description: room.description || '',
           basePrice: room.base_price,
           maxOccupancy: room.max_occupancy,
+          extraBedPrice: Number(room.extra_bed_price),
           bedType: room.bed_type || 'Double Bed',
           roomSize: room.room_size || '',
           totalRooms: room.total_rooms,
@@ -230,37 +234,41 @@ export default function AdminPropertyEdit() {
         }
 
         // Check if room exists (has a valid UUID)
-        const isExistingRoom = room.id && room.id.length === 36;
+        const isExistingRoom = existingRoomIds.includes(room.id);
 
         if (isExistingRoom) {
           // Update existing room
-          await supabase
+          const { error: roomError } = await supabase
             .from('room_types')
             .update({
               name: room.name,
               description: room.description,
               base_price: room.basePrice,
               max_occupancy: room.maxOccupancy,
+            extra_bed_price: room.extraBedPrice,
               bed_type: room.bedType,
               room_size: room.roomSize,
               total_rooms: room.totalRooms,
               image_url: roomImageUrl,
             })
             .eq('id', room.id);
+          if (roomError) throw roomError;
           await saveRoomPricing(room.id, room.datePricing);
         } else {
           // Insert new room
-          const { data: newRoom } = await supabase.from('room_types').insert({
+          const { data: newRoom, error: roomError } = await supabase.from('room_types').insert({
             property_id: id,
             name: room.name,
             description: room.description,
             base_price: room.basePrice,
             max_occupancy: room.maxOccupancy,
+            extra_bed_price: room.extraBedPrice,
             bed_type: room.bedType,
             room_size: room.roomSize,
             total_rooms: room.totalRooms,
             image_url: roomImageUrl,
           }).select('id').single();
+          if (roomError) throw roomError;
           if (newRoom) await saveRoomPricing(newRoom.id, room.datePricing);
         }
       }

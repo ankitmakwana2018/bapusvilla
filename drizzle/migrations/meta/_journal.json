@@ -15,6 +15,13 @@
       "when": 1795403588555,
       "tag": "0001_grant_room_pricing",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795406495273,
+      "tag": "0002_extra_bed_and_multi_room_bookings",
+      "breakpoints": true
     }
   ]
 }

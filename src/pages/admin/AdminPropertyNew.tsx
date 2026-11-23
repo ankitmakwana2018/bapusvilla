@@ -148,17 +148,19 @@ export default function AdminPropertyNew() {
           }
         }
 
-        const { data: newRoom } = await supabase.from('room_types').insert({
+        const { data: newRoom, error: roomError } = await supabase.from('room_types').insert({
           property_id: property.id,
           name: room.name,
           description: room.description,
           base_price: room.basePrice,
           max_occupancy: room.maxOccupancy,
+            extra_bed_price: room.extraBedPrice,
           total_rooms: room.totalRooms,
           bed_type: room.bedType,
           room_size: room.roomSize,
           image_url: roomImageUrl
         }).select('id').single();
+        if (roomError) throw roomError;
         if (newRoom) await saveRoomPricing(newRoom.id, room.datePricing);
       }
 

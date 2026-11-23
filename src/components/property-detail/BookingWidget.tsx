@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Calendar, Users, ChevronDown } from 'lucide-react';
+import { Calendar, Users, ChevronDown, Plus, Minus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar as CalendarComponent } from '@/components/ui/calendar';
@@ -9,6 +9,8 @@ import type { Property, Room } from '@/data/properties';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 import { stayTotal, type PriceRule } from '@/lib/roomPricing';
+import { allocateGuests, extraBedTotal, requiredRooms } from '@/lib/guestPricing';
+import { ExtraRoomDialog } from './ExtraRoomDialog';
 
 interface BookingWidgetProps {
   property: Property;
@@ -22,28 +24,48 @@ export const BookingWidget = ({ property, selectedRoom, priceRules = [] }: Booki
   const [searchParams] = useSearchParams();
   
   const initialCheckIn = searchParams.get('checkIn') 
-    ? new Date(searchParams.get('checkIn')!) 
+    ? new Date(searchParams.get('checkIn') || '')
     : addDays(new Date(), 1);
   const initialCheckOut = searchParams.get('checkOut') 
-    ? new Date(searchParams.get('checkOut')!) 
+    ? new Date(searchParams.get('checkOut') || '')
     : addDays(new Date(), 3);
   const initialGuests = parseInt(searchParams.get('guests') || '2');
 
   const [checkIn, setCheckIn] = useState<Date | undefined>(initialCheckIn);
   const [checkOut, setCheckOut] = useState<Date | undefined>(initialCheckOut);
   const [guests, setGuests] = useState(initialGuests);
+  const [roomCount, setRoomCount] = useState(1);
+  const [pendingGuests, setPendingGuests] = useState<number | null>(null);
   const [isCheckInOpen, setIsCheckInOpen] = useState(false);
   const [isCheckOutOpen, setIsCheckOutOpen] = useState(false);
   const [isGuestsOpen, setIsGuestsOpen] = useState(false);
 
+  useEffect(() => {
+    setRoomCount(1);
+    if (selectedRoom && guests > selectedRoom.maxGuests + 1) setPendingGuests(guests);
+  }, [selectedRoom?.id]);
+
+  const changeGuests = (count: number) => {
+    if (selectedRoom && count > (selectedRoom.maxGuests + 1) * roomCount) {
+      setIsGuestsOpen(false);
+      setPendingGuests(count);
+      return;
+    }
+    setGuests(count);
+    if (selectedRoom) setRoomCount(Math.min(roomCount, requiredRooms(count, selectedRoom.maxGuests)));
+  };
+  const allocation = selectedRoom ? allocateGuests(guests, selectedRoom.maxGuests, roomCount) : null;
   const nights = checkIn && checkOut ? differenceInDays(checkOut, checkIn) : 0;
   const basePrice = Number(selectedRoom?.price || property.priceFrom);
   // Date-wise prices override the base price night by night.
-  const subtotal = selectedRoom && checkIn && checkOut && nights > 0
+  const singleRoomSubtotal = selectedRoom && checkIn && checkOut && nights > 0
     ? stayTotal(selectedRoom.id, basePrice, format(checkIn, 'yyyy-MM-dd'), format(checkOut, 'yyyy-MM-dd'), priceRules)
     : basePrice * nights;
-  const roomPrice = nights > 0 ? Math.round(subtotal / nights) : basePrice;
-  const hasDatePrice = nights > 0 && subtotal !== basePrice * nights;
+  const roomPrice = nights > 0 ? Math.round(singleRoomSubtotal / nights) : basePrice;
+  const hasDatePrice = nights > 0 && singleRoomSubtotal !== basePrice * nights;
+  const roomSubtotal = singleRoomSubtotal * roomCount;
+  const extraCharge = selectedRoom ? extraBedTotal(guests, selectedRoom.maxGuests, roomCount, selectedRoom.extraBedPrice ?? 0, nights) : 0;
+  const subtotal = roomSubtotal + extraCharge;
   const taxes = Math.round(subtotal * 0.18);
   const total = subtotal + taxes;
 
@@ -56,6 +78,11 @@ export const BookingWidget = ({ property, selectedRoom, priceRules = [] }: Booki
       toast.error('Please select a room type');
       return;
     }
+    if (!allocation) {
+      setPendingGuests(guests);
+      return;
+    }
+    if (nights <= 0) { toast.error('Check-out must be after check-in'); return; }
     if (!user) {
       toast('Please sign in to continue booking', {
         action: {
@@ -73,6 +100,7 @@ export const BookingWidget = ({ property, selectedRoom, priceRules = [] }: Booki
       checkIn: format(checkIn, 'yyyy-MM-dd'),
       checkOut: format(checkOut, 'yyyy-MM-dd'),
       guests: guests.toString(),
+      rooms: roomCount.toString(),
     });
     navigate(`/booking?${params.toString()}`);
   };
@@ -104,7 +132,7 @@ export const BookingWidget = ({ property, selectedRoom, priceRules = [] }: Booki
       <div className="grid grid-cols-2 gap-3">
         <Popover open={isCheckInOpen} onOpenChange={setIsCheckInOpen}>
           <PopoverTrigger asChild>
-            <button className="flex flex-col items-start p-3 rounded-xl border border-input hover:border-primary transition-colors text-left">
+            <Button variant="outline" className="h-auto min-h-16 flex flex-col items-start p-3 rounded-xl border border-input hover:border-primary transition-colors text-left">
               <span className="text-xs text-muted-foreground mb-1">Check-in</span>
               <div className="flex items-center gap-2">
                 <Calendar className="w-4 h-4 text-primary" />
@@ -112,7 +140,7 @@ export const BookingWidget = ({ property, selectedRoom, priceRules = [] }: Booki
                   {checkIn ? format(checkIn, 'MMM dd') : 'Select'}
                 </span>
               </div>
-            </button>
+            </Button>
           </PopoverTrigger>
           <PopoverContent className="w-auto p-0" align="start">
             <CalendarComponent
@@ -133,7 +161,7 @@ export const BookingWidget = ({ property, selectedRoom, priceRules = [] }: Booki
 
         <Popover open={isCheckOutOpen} onOpenChange={setIsCheckOutOpen}>
           <PopoverTrigger asChild>
-            <button className="flex flex-col items-start p-3 rounded-xl border border-input hover:border-primary transition-colors text-left">
+            <Button variant="outline" className="h-auto min-h-16 flex flex-col items-start p-3 rounded-xl border border-input hover:border-primary transition-colors text-left">
               <span className="text-xs text-muted-foreground mb-1">Check-out</span>
               <div className="flex items-center gap-2">
                 <Calendar className="w-4 h-4 text-primary" />
@@ -141,7 +169,7 @@ export const BookingWidget = ({ property, selectedRoom, priceRules = [] }: Booki
                   {checkOut ? format(checkOut, 'MMM dd') : 'Select'}
                 </span>
               </div>
-            </button>
+            </Button>
           </PopoverTrigger>
           <PopoverContent className="w-auto p-0" align="start">
             <CalendarComponent
@@ -161,45 +189,57 @@ export const BookingWidget = ({ property, selectedRoom, priceRules = [] }: Booki
       {/* Guests */}
       <Popover open={isGuestsOpen} onOpenChange={setIsGuestsOpen}>
         <PopoverTrigger asChild>
-          <button className="w-full flex items-center justify-between p-3 rounded-xl border border-input hover:border-primary transition-colors">
+          <Button variant="outline" className="w-full flex items-center justify-between p-3 rounded-xl border border-input hover:border-primary transition-colors">
             <div className="flex items-center gap-2">
               <Users className="w-4 h-4 text-primary" />
               <span className="text-sm font-medium">{guests} Guest{guests !== 1 ? 's' : ''}</span>
             </div>
             <ChevronDown className="w-4 h-4 text-muted-foreground" />
-          </button>
+          </Button>
         </PopoverTrigger>
         <PopoverContent className="w-48" align="start">
           <div className="flex items-center justify-between">
             <span className="text-sm">Guests</span>
             <div className="flex items-center gap-3">
-              <button 
-                onClick={() => setGuests(Math.max(1, guests - 1))}
+              <Button variant="outline" size="icon"
+                aria-label="Remove guest" onClick={() => changeGuests(Math.max(1, guests - 1))}
                 className="w-8 h-8 rounded-full border border-input flex items-center justify-center hover:bg-secondary"
               >
-                -
-              </button>
+                <Minus className="h-4 w-4" />
+              </Button>
               <span className="w-6 text-center font-medium">{guests}</span>
-              <button 
-                onClick={() => setGuests(Math.min(selectedRoom?.maxGuests || 10, guests + 1))}
+              <Button variant="outline" size="icon"
+                aria-label="Add guest" onClick={() => changeGuests(guests + 1)}
                 className="w-8 h-8 rounded-full border border-input flex items-center justify-center hover:bg-secondary"
               >
-                +
-              </button>
+                <Plus className="h-4 w-4" />
+              </Button>
             </div>
           </div>
         </PopoverContent>
       </Popover>
 
+      {selectedRoom && <div className="text-sm space-y-1">
+        <p>{roomCount} room{roomCount !== 1 ? 's' : ''} · {selectedRoom.maxGuests} included guests + 1 extra per room</p>
+        <p className="text-muted-foreground">Extra bed: ₹{(selectedRoom.extraBedPrice ?? 0).toLocaleString()}/night</p>
+        {roomCount > 1 && allocation?.map((count, i) => <p key={i}>Room {i + 1}: {count} guests{count > selectedRoom.maxGuests ? ' · 1 extra bed' : ''}</p>)}
+      </div>}
+      <ExtraRoomDialog guests={pendingGuests} capacity={selectedRoom?.maxGuests || 2} totalRooms={selectedRoom?.totalRooms ?? 1}
+        onClose={() => { setPendingGuests(null); if (selectedRoom && !allocation) setGuests((selectedRoom.maxGuests + 1) * roomCount); }}
+        onConfirm={(count, rooms) => { setGuests(count); setRoomCount(rooms); setPendingGuests(null); }} />
+
       {/* Price Breakdown */}
       {nights > 0 && (
         <div className="space-y-3 pt-4 border-t border-border">
-          <div className="flex justify-between text-sm">
+          <div className="flex justify-between gap-3 text-sm">
             <span className="text-muted-foreground">
-              ₹{roomPrice.toLocaleString()} × {nights} night{nights !== 1 ? 's' : ''}
+              ₹{roomPrice.toLocaleString()} × {nights} nights × {roomCount} room{roomCount !== 1 ? 's' : ''}
             </span>
-            <span>₹{subtotal.toLocaleString()}</span>
+            <span className="shrink-0">₹{roomSubtotal.toLocaleString()}</span>
           </div>
+          {selectedRoom && guests > selectedRoom.maxGuests * roomCount && <div className="flex justify-between text-sm">
+            <span className="text-muted-foreground">Extra bed × {nights} nights</span><span>₹{extraCharge.toLocaleString()}</span>
+          </div>}
           <div className="flex justify-between text-sm">
             <span className="text-muted-foreground">Taxes & fees</span>
             <span>₹{taxes.toLocaleString()}</span>

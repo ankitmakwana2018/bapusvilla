@@ -16,6 +16,8 @@ export interface Room {
   image: string;
   price: number;
   maxGuests: number;
+  extraBedPrice?: number;
+  totalRooms?: number;
   beds: number;
   baths: number;
   size: number;

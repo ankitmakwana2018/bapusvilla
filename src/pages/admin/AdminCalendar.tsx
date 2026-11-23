@@ -33,6 +33,7 @@ interface RoomType {
 interface Booking {
   id: string;
   room_type_id: string;
+  room_count: number;
   check_in: string;
   check_out: string;
   status: string;
@@ -92,7 +93,7 @@ export default function AdminCalendar() {
 
     const { data } = await supabase
       .from('bookings')
-      .select('id, room_type_id, check_in, check_out, status')
+      .select('id, room_type_id, room_count, check_in, check_out, status')
       .eq('property_id', selectedProperty)
       .gte('check_out', format(monthStart, 'yyyy-MM-dd'))
       .lte('check_in', format(monthEnd, 'yyyy-MM-dd'))
@@ -106,7 +107,7 @@ export default function AdminCalendar() {
       if (booking.room_type_id !== roomTypeId) return false;
       const checkIn = parseISO(booking.check_in);
       const checkOut = parseISO(booking.check_out);
-      return isWithinInterval(date, { start: checkIn, end: checkOut });
+      return date >= checkIn && date < checkOut;
     });
   };
 
@@ -135,7 +136,7 @@ export default function AdminCalendar() {
     
     let bookedDays = 0;
     daysInMonth.forEach(day => {
-      bookedDays += getBookingsForRoomOnDate(roomTypeId, day).length;
+      bookedDays += getBookingsForRoomOnDate(roomTypeId, day).reduce((sum, b) => sum + b.room_count, 0);
     });
     
     const occupancy = Math.round((bookedDays / totalCapacity) * 100);
@@ -261,7 +262,7 @@ export default function AdminCalendar() {
                     </td>
                     {daysInMonth.map(day => {
                       const dayBookings = getBookingsForRoomOnDate(roomType.id, day);
-                      const booked = dayBookings.length;
+                      const booked = dayBookings.reduce((sum, b) => sum + b.room_count, 0);
                       const available = roomType.total_rooms - booked;
                       
                       return (

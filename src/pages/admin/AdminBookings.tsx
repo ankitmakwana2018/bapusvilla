@@ -47,6 +47,9 @@ interface Booking {
   check_in: string;
   check_out: string;
   guests_count: number;
+  room_count: number;
+  guest_allocation: number[] | null;
+  extra_bed_total: number;
   total_amount: number;
   status: string;
   payment_status: string;
@@ -79,6 +82,9 @@ export default function AdminBookings() {
           check_in,
           check_out,
           guests_count,
+          room_count,
+          guest_allocation,
+          extra_bed_total,
           total_amount,
           status,
           payment_status,
@@ -103,6 +109,9 @@ export default function AdminBookings() {
         check_in: b.check_in,
         check_out: b.check_out,
         guests_count: b.guests_count,
+          room_count: b.room_count,
+          guest_allocation: b.guest_allocation,
+          extra_bed_total: Number(b.extra_bed_total),
         total_amount: Number(b.total_amount),
         status: b.status,
         payment_status: b.payment_status,
@@ -354,15 +363,19 @@ export default function AdminBookings() {
                       </div>
                     </TableCell>
                     <TableCell>{booking.property_name}</TableCell>
-                    <TableCell>{booking.room_name}</TableCell>
+                    <TableCell>{booking.room_name} × {booking.room_count}</TableCell>
                     <TableCell>
                       <div className="text-sm">
                         <p>{format(new Date(booking.check_in), 'MMM d')}</p>
                         <p className="text-muted-foreground">to {format(new Date(booking.check_out), 'MMM d, yyyy')}</p>
                       </div>
                     </TableCell>
-                    <TableCell>{booking.guests_count}</TableCell>
-                    <TableCell className="font-medium">₹{booking.total_amount.toLocaleString()}</TableCell>
+                    <TableCell>{booking.guests_count}
+                      {booking.guest_allocation && <p className="text-xs text-muted-foreground">{booking.guest_allocation.map((count, i) => `Room ${i + 1}: ${count}`).join(' · ')}</p>}
+                    </TableCell>
+                    <TableCell className="font-medium">₹{booking.total_amount.toLocaleString()}
+                      {booking.extra_bed_total > 0 && <p className="text-xs text-muted-foreground">Includes ₹{booking.extra_bed_total.toLocaleString()} extra beds</p>}
+                    </TableCell>
                     <TableCell>{getStatusBadge(booking.status)}</TableCell>
                     <TableCell>{getPaymentBadge(booking.payment_status)}</TableCell>
                     <TableCell className="text-right">

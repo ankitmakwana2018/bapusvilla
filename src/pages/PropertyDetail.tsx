@@ -55,6 +55,8 @@ const PropertyDetail = () => {
               image_url,
               base_price,
               max_occupancy,
+              extra_bed_price,
+              total_rooms,
               bed_type,
               room_size
             )
@@ -78,6 +80,8 @@ const PropertyDetail = () => {
             image: rt.image_url || '/placeholder.svg',
             price: rt.base_price,
             maxGuests: rt.max_occupancy,
+            extraBedPrice: Number(rt.extra_bed_price),
+            totalRooms: rt.total_rooms,
             beds: 1,
             baths: 1,
             size: parseInt(rt.room_size) || 400,

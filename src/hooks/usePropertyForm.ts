@@ -14,6 +14,7 @@ export interface RoomType {
   description: string;
   basePrice: number;
   maxOccupancy: number;
+  extraBedPrice: number;
   bedType: string;
   roomSize: string;
   totalRooms: number;

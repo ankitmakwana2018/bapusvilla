@@ -39,6 +39,7 @@ const PropertyRoomTypes = ({
     name: '',
     description: '',
     basePrice: '',
+    extraBedPrice: '0',
     maxOccupancy: '2',
     bedType: 'Double Bed',
     roomSize: '',
@@ -53,6 +54,7 @@ const PropertyRoomTypes = ({
       name: '',
       description: '',
       basePrice: '',
+      extraBedPrice: '0',
       maxOccupancy: '2',
       bedType: 'Double Bed',
       roomSize: '',
@@ -71,6 +73,7 @@ const PropertyRoomTypes = ({
         name: room.name,
         description: room.description,
         basePrice: room.basePrice.toString(),
+        extraBedPrice: String(room.extraBedPrice ?? 0),
         maxOccupancy: room.maxOccupancy.toString(),
         bedType: room.bedType,
         roomSize: room.roomSize,
@@ -95,6 +98,7 @@ const PropertyRoomTypes = ({
       name: roomForm.name,
       description: roomForm.description,
       basePrice: parseFloat(roomForm.basePrice) || 0,
+      extraBedPrice: Number(roomForm.extraBedPrice),
       maxOccupancy: parseInt(roomForm.maxOccupancy) || 2,
       bedType: roomForm.bedType,
       roomSize: roomForm.roomSize,
@@ -199,7 +203,7 @@ const PropertyRoomTypes = ({
                     </div>
                     <div className="flex items-center gap-1.5">
                       <Users className="h-4 w-4 text-muted-foreground" />
-                      <span>{room.maxOccupancy} guests</span>
+                      <span>{room.maxOccupancy} guests + 1 extra (₹{room.extraBedPrice ?? 0}/night)</span>
                     </div>
                     <div className="flex items-center gap-1.5">
                       <Bed className="h-4 w-4 text-muted-foreground" />
@@ -327,7 +331,7 @@ const PropertyRoomTypes = ({
                 </div>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="maxOccupancy">Max Guests *</Label>
+                <Label htmlFor="maxOccupancy">Included Guests *</Label>
                 <Input
                   id="maxOccupancy"
                   type="number"
@@ -339,6 +343,13 @@ const PropertyRoomTypes = ({
                   }
                 />
               </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="extraBedPrice">Extra Bed Price per Night (₹) *</Label>
+              <Input id="extraBedPrice" type="number" min="0" step="0.01" value={roomForm.extraBedPrice}
+                onChange={(e) => setRoomForm((prev) => ({ ...prev, extraBedPrice: e.target.value }))} />
+              <p className="text-xs text-muted-foreground">One extra guest allowed above included capacity. ₹0 means no extra charge.</p>
             </div>
 
             <div className="grid grid-cols-2 gap-4">
@@ -407,7 +418,7 @@ const PropertyRoomTypes = ({
             </Button>
             <Button
               onClick={handleSaveRoom}
-              disabled={!roomForm.name || !roomForm.basePrice}
+              disabled={!roomForm.name || !roomForm.basePrice || roomForm.extraBedPrice === '' || !Number.isFinite(Number(roomForm.extraBedPrice)) || Number(roomForm.extraBedPrice) < 0 || Number(roomForm.maxOccupancy) < 1}
             >
               {editingRoom ? 'Save Changes' : 'Add Room'}
             </Button>

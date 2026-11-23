@@ -30,7 +30,7 @@ export const RoomCard = ({ room, onSelect }: RoomCardProps) => {
             <div className="flex flex-wrap gap-4 mb-4">
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 <Users className="w-4 h-4" />
-                <span>Up to {room.maxGuests} guests</span>
+                <span>{room.maxGuests} guests + 1 extra</span>
               </div>
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 <Bed className="w-4 h-4" />
@@ -46,6 +46,7 @@ export const RoomCard = ({ room, onSelect }: RoomCardProps) => {
               </div>
             </div>
 
+            {room.extraBedPrice !== undefined && <p className="text-sm text-muted-foreground mb-3">Extra bed: ₹{room.extraBedPrice.toLocaleString()}/night</p>}
             {/* Room Amenities */}
             <div className="flex flex-wrap gap-2">
               {room.amenities.map((amenity) => (

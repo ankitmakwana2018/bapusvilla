@@ -46,6 +46,9 @@ interface Booking {
   check_in: string;
   check_out: string;
   guests_count: number;
+  room_count: number;
+  guest_allocation: number[] | null;
+  extra_bed_total: number;
   total_amount: number;
   status: string;
   payment_status: string;
@@ -114,6 +117,9 @@ const MyBookings = () => {
           check_in,
           check_out,
           guests_count,
+          room_count,
+          guest_allocation,
+          extra_bed_total,
           total_amount,
           status,
           payment_status,
@@ -160,6 +166,9 @@ const MyBookings = () => {
           check_in: b.check_in,
           check_out: b.check_out,
           guests_count: b.guests_count,
+          room_count: b.room_count,
+          guest_allocation: b.guest_allocation,
+          extra_bed_total: Number(b.extra_bed_total),
           total_amount: Number(b.total_amount),
           status: b.status,
           payment_status: b.payment_status,
@@ -353,7 +362,7 @@ const MyBookings = () => {
                           <p className="text-sm text-muted-foreground mb-1">Room Type</p>
                           <p className="font-medium flex items-center gap-2">
                             <Bed className="w-4 h-4 text-primary" />
-                            {booking.room_name}
+                            {booking.room_name} × {booking.room_count}
                           </p>
                         </div>
                         <div>
@@ -379,6 +388,10 @@ const MyBookings = () => {
                         </div>
                       </div>
 
+                      {booking.guest_allocation && <div className="mt-4 text-sm text-muted-foreground space-y-1">
+                        {booking.guest_allocation.map((count, i) => <p key={i}>Room {i + 1}: {count} guests</p>)}
+                        {booking.extra_bed_total > 0 && <p>Extra-bed charges included: ₹{booking.extra_bed_total.toLocaleString()}</p>}
+                      </div>}
                       <div className="mt-6 pt-6 border-t flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                         <div>
                           <p className="text-sm text-muted-foreground">

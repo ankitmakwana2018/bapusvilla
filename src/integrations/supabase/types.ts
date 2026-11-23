@@ -40,6 +40,8 @@ export type Database = {
           check_in: string
           check_out: string
           created_at: string
+          extra_bed_total: number
+          guest_allocation: number[] | null
           guest_email: string
           guest_name: string
           guest_phone: string | null
@@ -47,6 +49,7 @@ export type Database = {
           id: string
           payment_status: string
           property_id: string
+          room_count: number
           room_type_id: string
           special_requests: string | null
           status: string
@@ -58,6 +61,8 @@ export type Database = {
           check_in: string
           check_out: string
           created_at?: string
+          extra_bed_total?: number
+          guest_allocation?: number[] | null
           guest_email: string
           guest_name: string
           guest_phone?: string | null
@@ -65,6 +70,7 @@ export type Database = {
           id?: string
           payment_status?: string
           property_id: string
+          room_count?: number
           room_type_id: string
           special_requests?: string | null
           status?: string
@@ -76,6 +82,8 @@ export type Database = {
           check_in?: string
           check_out?: string
           created_at?: string
+          extra_bed_total?: number
+          guest_allocation?: number[] | null
           guest_email?: string
           guest_name?: string
           guest_phone?: string | null
@@ -83,6 +91,7 @@ export type Database = {
           id?: string
           payment_status?: string
           property_id?: string
+          room_count?: number
           room_type_id?: string
           special_requests?: string | null
           status?: string
@@ -330,6 +339,7 @@ export type Database = {
           bed_type: string | null
           created_at: string
           description: string | null
+          extra_bed_price: number
           id: string
           image_url: string | null
           max_occupancy: number
@@ -344,6 +354,7 @@ export type Database = {
           bed_type?: string | null
           created_at?: string
           description?: string | null
+          extra_bed_price?: number
           id?: string
           image_url?: string | null
           max_occupancy?: number
@@ -358,6 +369,7 @@ export type Database = {
           bed_type?: string | null
           created_at?: string
           description?: string | null
+          extra_bed_price?: number
           id?: string
           image_url?: string | null
           max_occupancy?: number
