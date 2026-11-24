@@ -1,3 +1,8 @@
+# Hostinger full-stack migration
+- [x] Document frontend, backend, payment, email, and database environment variables for moving everything to Hostinger.
+- [x] Confirm hosting plan: Web/Cloud hosting can serve the frontend but cannot run the current backend stack.
+- [ ] Choose between keeping the backend on Lovable Cloud or upgrading to a Hostinger VPS for a complete self-hosted move; awaiting the user's decision.
+
 # Razorpay checkout recovery
 - [x] Add bounded SDK retries and reset Pay Now after checkout closes.
 - [x] Verify retry recovery and signed-in checkout opening with a temporary booking; no charge made and test booking removed.
