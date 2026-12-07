@@ -1,4 +1,5 @@
 # Architecture rules
+- Allow full user-directory reads only through authenticated admin RLS policies; use the shared role-priority helper in the directory so multi-role admins are identified consistently.
 - Load the official Razorpay checkout script through a shared retryable, timeout-bounded loader so concurrent requests and temporary failures cannot strand the payment button.
 - Keep room allocation and extra-bed calculations in a shared pure helper used by both booking screens; enforce the same capacity and total rules on booking insertion in the database so client input cannot bypass them.
 - Store room count, guest allocation, and extra-bed total on each booking so multi-room reservations remain readable without recalculating historical rates.

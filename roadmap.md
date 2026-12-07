@@ -1,3 +1,8 @@
+# Admin user directory
+- [x] Allow admins to read all profiles and roles while keeping other accounts limited to their own records.
+- [x] Use consistent role priority and request only the profile fields shown on the Users page.
+- [x] Verify six users appear for the admin after refresh and anonymous access cannot read profiles or roles.
+
 # Property approval admin
 - [x] Assign ankit.makwana2018@gmail.com the admin role while retaining property-owner access.
 - [x] Support multiple roles during sign-in and allow admins to review every host's pending properties.

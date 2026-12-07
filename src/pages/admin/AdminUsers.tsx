@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -22,6 +21,7 @@ import {
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
+import { selectUserRole } from '@/lib/userRole';
 
 interface UserProfile {
   id: string;
@@ -50,19 +50,21 @@ export default function AdminUsers() {
       // Fetch profiles
       const { data: profiles, error } = await supabase
         .from('profiles')
-        .select('*')
+        .select('id, email, full_name, avatar_url, created_at')
         .order('created_at', { ascending: false });
 
       if (error) throw error;
 
       // Fetch roles for each user
-      const { data: roles } = await supabase
+      const { data: roles, error: rolesError } = await supabase
         .from('user_roles')
         .select('user_id, role');
 
+      if (rolesError) throw rolesError;
+
       const usersWithRoles = profiles?.map(profile => ({
         ...profile,
-        role: roles?.find(r => r.user_id === profile.id)?.role || 'guest'
+        role: selectUserRole((roles ?? []).filter(r => r.user_id === profile.id).map(r => r.role)) ?? 'guest'
       })) || [];
 
       setUsers(usersWithRoles);
