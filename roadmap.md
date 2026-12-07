@@ -1,6 +1,6 @@
 # Admin user management
-- [ ] Add role change, activate/deactivate, and delete controls to the Users page (admin-only, enforced in the backend).
-- [ ] Verify each action in the signed-in admin screen.
+- [x] Add role change, activate/deactivate, and delete controls to the Users page (admin-only, enforced in the backend).
+- [x] Verify each action in the signed-in admin screen (temporary test user, since removed).
 
 # Admin user directory
 - [x] Allow admins to read all profiles and roles while keeping other accounts limited to their own records.
