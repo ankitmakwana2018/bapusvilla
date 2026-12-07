@@ -41,6 +41,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     let isMounted = true;
 
     const loadUserRole = async (userId: string) => {
+      // A deactivated account is signed out as soon as the app loads.
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('is_active')
+        .eq('id', userId)
+        .maybeSingle();
+      if (profile?.is_active === false) {
+        await supabase.auth.signOut();
+        return;
+      }
       const role = await fetchUserRole(userId);
       if (isMounted) {
         setUserRole(role);

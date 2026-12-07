@@ -79,7 +79,9 @@ const Auth = () => {
             title: 'Login failed',
             description: error.message === 'Invalid login credentials' 
               ? 'Invalid email or password. Please try again.'
-              : error.message,
+              : /banned/i.test(error.message)
+                ? 'This account has been deactivated. Please contact support.'
+                : error.message,
             variant: 'destructive',
           });
         } else {

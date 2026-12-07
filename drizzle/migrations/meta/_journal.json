@@ -64,6 +64,13 @@
       "when": 1796663473403,
       "tag": "0008_admin_user_directory_access",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796663864773,
+      "tag": "0009_admin_user_management",
+      "breakpoints": true
     }
   ]
 }

@@ -1,3 +1,7 @@
+# Admin user management
+- [ ] Add role change, activate/deactivate, and delete controls to the Users page (admin-only, enforced in the backend).
+- [ ] Verify each action in the signed-in admin screen.
+
 # Admin user directory
 - [x] Allow admins to read all profiles and roles while keeping other accounts limited to their own records.
 - [x] Use consistent role priority and request only the profile fields shown on the Users page.
