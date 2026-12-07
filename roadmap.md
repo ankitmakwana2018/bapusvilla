@@ -1,3 +1,8 @@
+# Property approval admin
+- [x] Assign ankit.makwana2018@gmail.com the admin role while retaining property-owner access.
+- [x] Support multiple roles during sign-in and allow admins to review every host's pending properties.
+- [x] Verify the pending Test_vallabh property and Publish action appear in the selected admin's approval screen.
+
 # Hostinger full-stack migration
 - [x] Document frontend, backend, payment, email, and database environment variables for moving everything to Hostinger.
 - [x] Confirm hosting plan: Web/Cloud hosting can serve the frontend but cannot run the current backend stack.

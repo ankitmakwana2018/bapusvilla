@@ -1,8 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
-
-type AppRole = 'admin' | 'property_owner' | 'guest';
+import { selectUserRole, type AppRole } from '@/lib/userRole';
 
 interface AuthContextType {
   user: User | null;
@@ -28,15 +27,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const { data, error } = await supabase
       .from('user_roles')
       .select('role')
-      .eq('user_id', userId)
-      .maybeSingle();
+      .eq('user_id', userId);
 
     if (error) {
       console.error('Error fetching user role:', error);
       return null;
     }
 
-    return data?.role as AppRole | null;
+    return selectUserRole((data ?? []).map((row) => row.role));
   };
 
   useEffect(() => {

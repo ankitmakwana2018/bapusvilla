@@ -43,6 +43,20 @@
       "when": 1795410555309,
       "tag": "0005_edit_and_reconfirm_cancelled_booking",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796662235894,
+      "tag": "0006_assign_initial_property_approval_admin",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796662286962,
+      "tag": "0007_allow_admin_property_approvals",
+      "breakpoints": true
     }
   ]
 }
