@@ -39,3 +39,10 @@
 - [x] Apply one-extra-guest-per-room limits and offer additional rooms with guest allocation.
 - [x] Save and display room counts, guest splits, and extra-bed charges; enforce new booking totals on the server.
 - [x] Test pricing rules and the signed-in booking flow.
+
+# Cancellation refunds and commission pricing
+- [x] Guest cancellation of confirmed bookings with policy popup, live refund breakdown and saved refund amount (50%/30% from the full amount paid, per the user's answer).
+- [x] Admin cancellation of confirmed/paid bookings with a chosen refund percentage.
+- [x] Admin commission percentage on property approval with live price preview; guests see the final listed price everywhere (commission on rooms, extra beds and meals, per the user's answer).
+- [x] Verify refund and commission totals in the signed-in screens (temporary bookings removed, test commission reset to 0%).
+- [ ] Refund money is recorded but not sent back through Razorpay automatically; awaiting the user's decision on automatic payouts.

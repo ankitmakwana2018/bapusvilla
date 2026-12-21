@@ -15,6 +15,7 @@ import { stayTotal, PriceRule } from '@/lib/roomPricing';
 import { allocateGuests, extraBedTotal, requiredRooms } from '@/lib/guestPricing';
 import { ExtraRoomDialog } from '@/components/property-detail/ExtraRoomDialog';
 import { canEditCancelledBooking, resumedGuestDetails } from '@/lib/resumeBooking';
+import { listedMealOptions, listedPrice } from '@/lib/commission';
 
 interface RoomType {
   id: string;
@@ -34,6 +35,7 @@ interface Property {
   city: string;
   address: string;
   cover_image: string | null;
+  commission_percentage?: number;
 }
 
 const Booking = () => {
@@ -121,7 +123,7 @@ const Booking = () => {
         if (isUUID) {
           const result = await supabase
             .from('properties')
-            .select('id, name, city, address, cover_image')
+            .select('id, name, city, address, cover_image, commission_percentage')
             .eq('id', propertySlug)
             .maybeSingle();
           propertyData = result.data;
@@ -130,7 +132,7 @@ const Booking = () => {
           // Fallback: try to match by name (for static properties)
           const result = await supabase
             .from('properties')
-            .select('id, name, city, address, cover_image')
+            .select('id, name, city, address, cover_image, commission_percentage')
             .ilike('name', propertySlug.replace(/-/g, ' '))
             .maybeSingle();
           propertyData = result.data;
@@ -150,18 +152,26 @@ const Booking = () => {
 
           if (roomsError) throw roomsError;
           
-          setRoomTypes(roomsData || []);
+          // Guests only ever see prices with the property's commission included.
+          const commission = Number(propertyData.commission_percentage) || 0;
+          const listedRooms = (roomsData || []).map(r => ({
+            ...r,
+            base_price: listedPrice(r.base_price, commission),
+            extra_bed_price: listedPrice(r.extra_bed_price, commission),
+            meal_options: listedMealOptions(readMealOptions(r.meal_options), commission),
+          }));
+          setRoomTypes(listedRooms);
           if (roomsData?.length) {
             const { data: rules } = await supabase
               .from('room_pricing')
               .select('room_type_id, start_date, end_date, price')
               .in('room_type_id', roomsData.map(r => r.id));
-            setPriceRules(rules || []);
+            setPriceRules((rules || []).map(rule => ({ ...rule, price: listedPrice(rule.price, commission) })));
           }
           
           // Pre-select room if roomId is provided
           if (roomId || savedBooking) {
-            const preSelectedRoom = roomsData?.find(r => r.id === (savedBooking?.room_type_id || roomId));
+            const preSelectedRoom = listedRooms.find(r => r.id === (savedBooking?.room_type_id || roomId));
             if (preSelectedRoom) {
               setSelectedRoom(preSelectedRoom);
               setStep(savedBooking ? 1 : 3);

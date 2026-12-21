@@ -38,8 +38,12 @@ export type Database = {
       }
       bookings: {
         Row: {
+          cancelled_at: string | null
+          cancelled_by: string | null
           check_in: string
           check_out: string
+          commission_amount: number
+          commission_percentage: number
           created_at: string
           extra_bed_total: number
           guest_allocation: number[] | null
@@ -52,19 +56,27 @@ export type Database = {
           meal_total: number
           payment_status: string
           property_id: string
+          refund_amount: number | null
+          refund_percentage: number | null
           room_count: number
           room_type_id: string
           selected_meals: string[]
           special_requests: string | null
           status: string
+          subtotal_amount: number
+          tax_amount: number
           total_amount: number
           updated_at: string
           user_id: string | null
         }
         ComputedFields: never
         Insert: {
+          cancelled_at?: string | null
+          cancelled_by?: string | null
           check_in: string
           check_out: string
+          commission_amount?: number
+          commission_percentage?: number
           created_at?: string
           extra_bed_total?: number
           guest_allocation?: number[] | null
@@ -77,18 +89,26 @@ export type Database = {
           meal_total?: number
           payment_status?: string
           property_id: string
+          refund_amount?: number | null
+          refund_percentage?: number | null
           room_count?: number
           room_type_id: string
           selected_meals?: string[]
           special_requests?: string | null
           status?: string
+          subtotal_amount?: number
+          tax_amount?: number
           total_amount: number
           updated_at?: string
           user_id?: string | null
         }
         Update: {
+          cancelled_at?: string | null
+          cancelled_by?: string | null
           check_in?: string
           check_out?: string
+          commission_amount?: number
+          commission_percentage?: number
           created_at?: string
           extra_bed_total?: number
           guest_allocation?: number[] | null
@@ -101,11 +121,15 @@ export type Database = {
           meal_total?: number
           payment_status?: string
           property_id?: string
+          refund_amount?: number | null
+          refund_percentage?: number | null
           room_count?: number
           room_type_id?: string
           selected_meals?: string[]
           special_requests?: string | null
           status?: string
+          subtotal_amount?: number
+          tax_amount?: number
           total_amount?: number
           updated_at?: string
           user_id?: string | null
@@ -165,6 +189,7 @@ export type Database = {
         Row: {
           address: string
           city: string
+          commission_percentage: number
           contact_email: string | null
           contact_phone: string | null
           country: string
@@ -191,6 +216,7 @@ export type Database = {
         Insert: {
           address: string
           city: string
+          commission_percentage?: number
           contact_email?: string | null
           contact_phone?: string | null
           country: string
@@ -216,6 +242,7 @@ export type Database = {
         Update: {
           address?: string
           city?: string
+          commission_percentage?: number
           contact_email?: string | null
           contact_phone?: string | null
           country?: string
@@ -446,12 +473,24 @@ export type Database = {
         }
         Returns: undefined
       }
+      admin_cancel_booking: {
+        Args: { _booking_id: string; _refund_percentage: number }
+        Returns: Json
+      }
       admin_set_user_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
           _target_user_id: string
         }
         Returns: undefined
+      }
+      booking_refund_percentage: {
+        Args: { _at?: string; _check_in: string }
+        Returns: number
+      }
+      cancel_booking_with_refund: {
+        Args: { _booking_id: string }
+        Returns: Json
       }
       cancel_my_booking: { Args: { _booking_id: string }; Returns: undefined }
       edit_and_resume_my_booking: {

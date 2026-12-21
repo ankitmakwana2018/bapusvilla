@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Star, MapPin, Heart, SlidersHorizontal } from 'lucide-react';
 import { propertyTypes, properties as staticProperties, searchProperties as searchStaticProperties } from '@/data/properties';
 import { supabase } from '@/integrations/supabase/client';
+import { listedPrice } from '@/lib/commission';
 
 interface DbProperty {
   id: string;
@@ -16,6 +17,7 @@ interface DbProperty {
   cover_image: string | null;
   rating: number | null;
   review_count: number | null;
+  commission_percentage: number;
   room_types: { base_price: number }[];
 }
 
@@ -45,6 +47,7 @@ const Properties = () => {
             cover_image,
             rating,
             review_count,
+            commission_percentage,
             room_types(base_price)
           `)
           .eq('is_published', true)
@@ -73,7 +76,7 @@ const Properties = () => {
       image: p.cover_image || '/placeholder.svg',
       rating: p.rating || 0,
       reviewCount: p.review_count || 0,
-      priceFrom: p.room_types?.[0]?.base_price || 0
+      priceFrom: listedPrice(p.room_types?.[0]?.base_price || 0, p.commission_percentage)
     })),
     ...staticProperties.map(p => ({
       id: p.id,

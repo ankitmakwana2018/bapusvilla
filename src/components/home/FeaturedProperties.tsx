@@ -1,3 +1,4 @@
+import { listedPrice } from '@/lib/commission';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Star, MapPin, Heart } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -37,6 +38,7 @@ export const FeaturedProperties = () => {
             review_count,
             cover_image,
             is_featured,
+            commission_percentage,
             room_types(base_price)
           `)
           .eq('is_published', true)
@@ -55,7 +57,7 @@ export const FeaturedProperties = () => {
             type: p.property_type,
             rating: p.rating || 4.5,
             reviewCount: p.review_count || 0,
-            priceFrom: p.room_types?.[0]?.base_price || 5000,
+            priceFrom: listedPrice(p.room_types?.[0]?.base_price || 5000, p.commission_percentage),
             verified: true
           }));
           setProperties(mappedProperties);

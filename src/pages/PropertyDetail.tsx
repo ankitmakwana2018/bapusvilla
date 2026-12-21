@@ -15,6 +15,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { PriceRule } from '@/lib/roomPricing';
+import { listedMealOptions, listedPrice } from '@/lib/commission';
 
 const PropertyDetail = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -47,6 +48,7 @@ const PropertyDetail = () => {
             review_count,
             cover_image,
             is_published,
+            commission_percentage,
             property_images(image_url, display_order),
             property_amenities(amenities(name)),
             room_types(
@@ -75,15 +77,17 @@ const PropertyDetail = () => {
 
           const amenities = data.property_amenities?.map((pa: any) => pa.amenities?.name).filter(Boolean) || [];
 
+          // Guests only ever see prices with the property's commission included.
+          const commission = Number(data.commission_percentage) || 0;
           const rooms: Room[] = data.room_types?.map((rt: any) => ({
             id: rt.id,
             name: rt.name,
             description: rt.description || '',
             image: rt.image_url || '/placeholder.svg',
-            price: rt.base_price,
+            price: listedPrice(rt.base_price, commission),
             maxGuests: rt.max_occupancy,
-            extraBedPrice: Number(rt.extra_bed_price),
-            mealOptions: readMealOptions(rt.meal_options),
+            extraBedPrice: listedPrice(Number(rt.extra_bed_price), commission),
+            mealOptions: listedMealOptions(readMealOptions(rt.meal_options), commission),
             totalRooms: rt.total_rooms,
             beds: 1,
             baths: 1,
@@ -132,7 +136,7 @@ const PropertyDetail = () => {
               .from('room_pricing')
               .select('room_type_id, start_date, end_date, price')
               .in('room_type_id', roomIds);
-            setPriceRules(rules || []);
+            setPriceRules((rules || []).map(rule => ({ ...rule, price: listedPrice(rule.price, commission) })));
           }
         } else {
           // Fallback to static data by slug

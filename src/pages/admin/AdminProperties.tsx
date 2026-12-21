@@ -31,6 +31,7 @@ import {
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
+import { CommissionDialog } from '@/components/admin/CommissionDialog';
 
 interface Property {
   id: string;
@@ -44,6 +45,7 @@ interface Property {
   review_count: number | null;
   cover_image: string | null;
   created_at: string;
+  commission_percentage: number;
 }
 
 export default function AdminProperties() {
@@ -52,6 +54,8 @@ export default function AdminProperties() {
   const [properties, setProperties] = useState<Property[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+  const [commissionProperty, setCommissionProperty] = useState<Property | null>(null);
+  const [savingCommission, setSavingCommission] = useState(false);
 
   useEffect(() => {
     fetchProperties();
@@ -138,6 +142,31 @@ export default function AdminProperties() {
         description: 'Failed to update property',
         variant: 'destructive'
       });
+    }
+  };
+
+  // Admin approval: save the commission and, for an unpublished property, publish it.
+  const handleSaveCommission = async (commissionPercentage: number) => {
+    if (!commissionProperty) return;
+    setSavingCommission(true);
+    try {
+      const { error } = await supabase
+        .from('properties')
+        .update({ commission_percentage: commissionPercentage, is_published: true })
+        .eq('id', commissionProperty.id);
+      if (error) throw error;
+      setProperties(properties.map(p => p.id === commissionProperty.id
+        ? { ...p, commission_percentage: commissionPercentage, is_published: true } : p));
+      toast({
+        title: commissionProperty.is_published ? 'Commission saved' : 'Property approved',
+        description: `Guests now see prices with ${commissionPercentage}% commission included`
+      });
+      setCommissionProperty(null);
+    } catch (error) {
+      console.error('Error saving commission:', error);
+      toast({ title: 'Error', description: 'Failed to save commission', variant: 'destructive' });
+    } finally {
+      setSavingCommission(false);
     }
   };
 
@@ -271,7 +300,10 @@ export default function AdminProperties() {
                         <span className="text-muted-foreground">—</span>
                       )}
                     </TableCell>
-                    <TableCell>{getStatusBadge(property)}</TableCell>
+                    <TableCell>
+                      {getStatusBadge(property)}
+                      {isAdmin && <p className="text-xs text-muted-foreground mt-1">Commission {Number(property.commission_percentage)}%</p>}
+                    </TableCell>
                     <TableCell className="text-muted-foreground">
                       {new Date(property.created_at).toLocaleDateString()}
                     </TableCell>
@@ -296,10 +328,17 @@ export default function AdminProperties() {
                             </Link>
                           </DropdownMenuItem>
                           <DropdownMenuItem 
-                            onClick={() => handlePublishToggle(property.id, property.is_published)}
+                            onClick={() => isAdmin && !property.is_published
+                              ? setCommissionProperty(property)
+                              : handlePublishToggle(property.id, property.is_published)}
                           >
                             {property.is_published ? 'Unpublish' : 'Publish'}
                           </DropdownMenuItem>
+                          {isAdmin && property.is_published && (
+                            <DropdownMenuItem onClick={() => setCommissionProperty(property)}>
+                              Set Commission
+                            </DropdownMenuItem>
+                          )}
                           <DropdownMenuItem 
                             className="text-destructive"
                             onClick={() => handleDelete(property.id)}
@@ -317,6 +356,13 @@ export default function AdminProperties() {
           </Table>
         </CardContent>
       </Card>
+
+      <CommissionDialog
+        property={commissionProperty}
+        busy={savingCommission}
+        onClose={() => setCommissionProperty(null)}
+        onSave={handleSaveCommission}
+      />
     </div>
   );
 }

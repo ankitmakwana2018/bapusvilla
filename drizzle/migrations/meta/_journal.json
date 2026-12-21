@@ -71,6 +71,20 @@
       "when": 1796663864773,
       "tag": "0009_admin_user_management",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797868702461,
+      "tag": "0010_cancellation_refunds_and_property_commission",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797868752764,
+      "tag": "0011_refund_on_amount_paid_and_commission_on_all_charges",
+      "breakpoints": true
     }
   ]
 }

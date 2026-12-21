@@ -1,5 +1,6 @@
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
+import { CANCELLATION_TIERS } from "@/lib/cancellationPolicy";
 
 const CancellationRefund = () => {
   return (
@@ -12,6 +13,14 @@ const CancellationRefund = () => {
           <p className="text-muted-foreground mb-8">Last updated on Dec 28th 2025</p>
           
           <div className="prose prose-lg max-w-none text-foreground/90 space-y-6">
+            <h2 className="text-2xl font-semibold text-foreground">Booking cancellations</h2>
+            <p>You can cancel a booking from My Bookings. The refund depends on how long before check-in you cancel:</p>
+            <ul className="list-disc pl-6 space-y-2">
+              {CANCELLATION_TIERS.map(tier => (
+                <li key={tier.percentage}><span className="font-medium">{tier.when}:</span> {tier.refund}.</li>
+              ))}
+            </ul>
+
             <p>
               BAPUSVILLA believes in helping its customers as far as possible, and has therefore a liberal cancellation policy. Under this policy:
             </p>

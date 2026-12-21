@@ -30,16 +30,7 @@ import {
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
+import { CancelBookingDialog, type RefundSummary } from '@/components/bookings/CancelBookingDialog';
 import { useRazorpay } from '@/hooks/useRazorpay';
 
 interface Booking {
@@ -55,6 +46,10 @@ interface Booking {
   meal_details: unknown;
   meal_total: number;
   total_amount: number;
+  subtotal_amount: number;
+  tax_amount: number;
+  refund_percentage: number | null;
+  refund_amount: number | null;
   status: string;
   payment_status: string;
   guest_name: string;
@@ -94,6 +89,7 @@ const MyBookings = () => {
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const [bookingToCancel, setBookingToCancel] = useState<Booking | null>(null);
   const [cancellingBooking, setCancellingBooking] = useState(false);
+  const [cancelResult, setCancelResult] = useState<RefundSummary | null>(null);
   const [expandedBookings, setExpandedBookings] = useState<Set<string>>(new Set());
   const [payingBookingId, setPayingBookingId] = useState<string | null>(null);
 
@@ -128,6 +124,10 @@ const MyBookings = () => {
           meal_details,
           meal_total,
           total_amount,
+          subtotal_amount,
+          tax_amount,
+          refund_percentage,
+          refund_amount,
           status,
           payment_status,
           guest_name,
@@ -179,6 +179,10 @@ const MyBookings = () => {
           meal_details: b.meal_details,
           meal_total: Number(b.meal_total),
           total_amount: Number(b.total_amount),
+          subtotal_amount: Number(b.subtotal_amount),
+          tax_amount: Number(b.tax_amount),
+          refund_percentage: b.refund_percentage === null ? null : Number(b.refund_percentage),
+          refund_amount: b.refund_amount === null ? null : Number(b.refund_amount),
           status: b.status,
           payment_status: b.payment_status,
           guest_name: b.guest_name,
@@ -252,6 +256,7 @@ const MyBookings = () => {
   };
 
   const handleCancelClick = (booking: Booking) => {
+    setCancelResult(null);
     setBookingToCancel(booking);
     setCancelDialogOpen(true);
   };
@@ -266,17 +271,20 @@ const MyBookings = () => {
     setCancellingBooking(true);
 
     try {
-      const { error } = await supabase.rpc('cancel_my_booking', { _booking_id: bookingToCancel.id });
+      const { data, error } = await supabase.rpc('cancel_booking_with_refund', { _booking_id: bookingToCancel.id });
 
       if (error) throw error;
 
+      const summary = data as unknown as RefundSummary;
       setBookings(prev =>
-        prev.map(b => b.id === bookingToCancel.id ? { ...b, status: 'cancelled' } : b)
+        prev.map(b => b.id === bookingToCancel.id
+          ? { ...b, status: 'cancelled', refund_percentage: Number(summary.refund_percentage), refund_amount: Number(summary.refund_amount) }
+          : b)
       );
-
-      toast.success('Booking cancelled successfully');
-      setCancelDialogOpen(false);
-      setBookingToCancel(null);
+      setCancelResult({ refund_percentage: Number(summary.refund_percentage), refund_amount: Number(summary.refund_amount), paid: summary.paid === true });
+      toast.success(summary.paid
+        ? `Booking cancelled. Refund: ₹${Number(summary.refund_amount).toLocaleString('en-IN')} (${Number(summary.refund_percentage)}%)`
+        : 'Booking cancelled successfully');
     } catch (error) {
       console.error('Error cancelling booking:', error);
       toast.error('Failed to cancel booking. Please try again.');
@@ -431,6 +439,19 @@ const MyBookings = () => {
                               Cancel
                             </Button>
                           </div>
+                        )}
+
+                        {booking.status === 'confirmed' && (
+                          <Button variant="outline" size="sm" onClick={() => handleCancelClick(booking)}>
+                            <XCircle className="w-4 h-4 mr-1" />
+                            Cancel Booking
+                          </Button>
+                        )}
+
+                        {booking.status === 'cancelled' && booking.payment_status === 'paid' && booking.refund_amount !== null && (
+                          <p className="text-sm text-muted-foreground">
+                            Refund: <span className="font-semibold text-foreground">₹{booking.refund_amount.toLocaleString('en-IN')}</span> ({booking.refund_percentage}%)
+                          </p>
                         )}
 
                         {canEditCancelledBooking(booking) && (
@@ -611,28 +632,14 @@ const MyBookings = () => {
       </main>
 
       {/* Cancel Booking Confirmation Dialog */}
-      <AlertDialog open={cancelDialogOpen} onOpenChange={setCancelDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Cancel Booking</AlertDialogTitle>
-            <AlertDialogDescription>
-              Are you sure you want to cancel your booking at{' '}
-              <span className="font-semibold">{bookingToCancel?.property_name}</span>?
-              This action cannot be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={cancellingBooking}>Keep Booking</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleCancelBooking}
-              disabled={cancellingBooking}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              {cancellingBooking ? 'Cancelling...' : 'Yes, Cancel Booking'}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <CancelBookingDialog
+        booking={bookingToCancel}
+        open={cancelDialogOpen}
+        busy={cancellingBooking}
+        result={cancelResult}
+        onOpenChange={setCancelDialogOpen}
+        onConfirm={handleCancelBooking}
+      />
 
       <Footer />
     </div>
