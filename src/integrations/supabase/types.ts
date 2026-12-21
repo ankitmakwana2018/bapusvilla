@@ -579,6 +579,10 @@ export type Database = {
         Args: { _at?: string; _check_in: string }
         Returns: number
       }
+      booking_report: {
+        Args: { _basis?: string; _from: string; _to: string }
+        Returns: Json
+      }
       cancel_booking_with_refund: {
         Args: { _booking_id: string }
         Returns: Json

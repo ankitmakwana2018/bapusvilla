@@ -58,3 +58,8 @@
 - [x] Add active-admin-only daily booking aggregates and a shared saved summary for each date.
 - [x] Connect AI Gateway streaming generation to the admin dashboard with India-time dates and clear snapshot totals.
 - [x] Verify real AI summary generation, saved reloads without another AI call, exact snapshot totals, empty days, and anonymous rejection; active-admin access rules pass automated tests.
+
+# Admin reports
+- [x] Reports page in the admin panel: bookings, sales, refunds, net revenue, tax, commission (admin only), unpaid and room nights for a chosen period, by date booked or check-in date.
+- [x] Breakdowns by month, property, area, room type and status, each downloadable, plus a full booking list download.
+- [x] Verified as the signed-in admin: totals match the database, both downloads work, empty ranges show no data.

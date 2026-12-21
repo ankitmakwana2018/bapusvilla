@@ -12,3 +12,4 @@
 - Mark a booking paid only after the payment function confirms with Razorpay that the order was created for that booking and paid for its saved total; client-supplied amounts are never trusted.
 - Build booking emails on the server from the saved booking through the shared booking-email module and log each event once, so clients cannot choose recipients or content and repeats are not re-sent.
 - Generate daily booking summaries only through the authenticated active-admin function, using SQL aggregates without guest personal data and one atomically claimed saved generation per India-time date; this prevents truncated totals and duplicate AI spending.
+- Compute admin report totals and breakdowns in the `booking_report` security-invoker database function, not from rows loaded in the browser; this keeps totals complete past the row cap and limits each caller to bookings their access rules allow.

@@ -5,6 +5,7 @@ import {
   Calendar, 
   FileText, 
   BarChart3,
+  ClipboardList,
   Users,
   Settings,
   LogOut
@@ -19,6 +20,7 @@ const navItems = [
   { href: '/admin/bookings', icon: FileText, label: 'Bookings' },
   { href: '/admin/calendar', icon: Calendar, label: 'Availability' },
   { href: '/admin/analytics', icon: BarChart3, label: 'Analytics' },
+  { href: '/admin/reports', icon: ClipboardList, label: 'Reports' },
   { href: '/admin/users', icon: Users, label: 'Users' },
   { href: '/admin/settings', icon: Settings, label: 'Settings' },
 ];
