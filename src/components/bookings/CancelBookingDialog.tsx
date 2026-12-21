@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { CheckCircle2 } from 'lucide-react';
+import { refundStatusLabel } from '@/lib/bookingNotifications';
 import { CANCELLATION_TIERS, guestRefundAmount, hoursUntilCheckIn, refundPercentage } from '@/lib/cancellationPolicy';
 
 export interface CancellableBooking {
@@ -16,7 +17,7 @@ export interface CancellableBooking {
   payment_status: string;
 }
 
-export interface RefundSummary { refund_percentage: number; refund_amount: number; paid: boolean }
+export interface RefundSummary { refund_percentage: number; refund_amount: number; paid: boolean; refund_status?: string | null }
 
 interface Props {
   booking: CancellableBooking | null;
@@ -62,6 +63,9 @@ export const CancelBookingDialog = ({ booking, open, busy, result, onOpenChange,
                 <div className="flex justify-between font-semibold text-base border-t pt-2">
                   <span>Refund amount</span><span>{money(result.refund_amount)}</span>
                 </div>
+                {result.refund_amount > 0 && refundStatusLabel(result.refund_status, 'guest') && (
+                  <p className="text-muted-foreground">{refundStatusLabel(result.refund_status, 'guest')}.</p>
+                )}
               </>
             ) : (
               <p>No payment was made for this booking, so there is nothing to refund.</p>

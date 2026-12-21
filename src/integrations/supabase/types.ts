@@ -36,6 +36,48 @@ export type Database = {
         }
         Relationships: []
       }
+      booking_email_log: {
+        Row: {
+          booking_id: string
+          created_at: string
+          dedupe_key: string
+          error: string | null
+          event: string
+          id: string
+          recipient: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          booking_id: string
+          created_at?: string
+          dedupe_key?: string
+          error?: string | null
+          event: string
+          id?: string
+          recipient: string
+          status?: string
+        }
+        Update: {
+          booking_id?: string
+          created_at?: string
+          dedupe_key?: string
+          error?: string | null
+          event?: string
+          id?: string
+          recipient?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "booking_email_log_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bookings: {
         Row: {
           cancelled_at: string | null
@@ -56,8 +98,14 @@ export type Database = {
           meal_total: number
           payment_status: string
           property_id: string
+          razorpay_order_id: string | null
+          razorpay_payment_id: string | null
+          razorpay_refund_id: string | null
           refund_amount: number | null
+          refund_error: string | null
           refund_percentage: number | null
+          refund_status: string | null
+          refunded_at: string | null
           room_count: number
           room_type_id: string
           selected_meals: string[]
@@ -89,8 +137,14 @@ export type Database = {
           meal_total?: number
           payment_status?: string
           property_id: string
+          razorpay_order_id?: string | null
+          razorpay_payment_id?: string | null
+          razorpay_refund_id?: string | null
           refund_amount?: number | null
+          refund_error?: string | null
           refund_percentage?: number | null
+          refund_status?: string | null
+          refunded_at?: string | null
           room_count?: number
           room_type_id: string
           selected_meals?: string[]
@@ -121,8 +175,14 @@ export type Database = {
           meal_total?: number
           payment_status?: string
           property_id?: string
+          razorpay_order_id?: string | null
+          razorpay_payment_id?: string | null
+          razorpay_refund_id?: string | null
           refund_amount?: number | null
+          refund_error?: string | null
           refund_percentage?: number | null
+          refund_status?: string | null
+          refunded_at?: string | null
           room_count?: number
           room_type_id?: string
           selected_meals?: string[]

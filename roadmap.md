@@ -45,4 +45,11 @@
 - [x] Admin cancellation of confirmed/paid bookings with a chosen refund percentage.
 - [x] Admin commission percentage on property approval with live price preview; guests see the final listed price everywhere (commission on rooms, extra beds and meals, per the user's answer).
 - [x] Verify refund and commission totals in the signed-in screens (temporary bookings removed, test commission reset to 0%).
-- [ ] Refund money is recorded but not sent back through Razorpay automatically; awaiting the user's decision on automatic payouts.
+- [x] Saved refunds are sent back through Razorpay automatically on cancellation, with status shown to guest and admin and an admin retry.
+
+# Automatic refunds and booking emails
+- [x] Send the saved refund through Razorpay after guest/admin cancellation; lock payment and refund fields against direct edits.
+- [x] Build guest emails (booking received, confirmed, payment received, cancelled/refund) with an admin copy, sent once per event.
+- [x] Verify cancellation, refund status, retry and protections with temporary bookings (removed).
+- [ ] A real Razorpay refund has not been exercised: it needs a booking paid online through Razorpay.
+- [ ] Emails cannot be delivered yet: the saved Resend key is rejected as invalid and no sender domain is set up; awaiting the user's email domain setup or a new key.

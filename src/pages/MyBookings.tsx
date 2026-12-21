@@ -31,6 +31,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 import { CancelBookingDialog, type RefundSummary } from '@/components/bookings/CancelBookingDialog';
+import { refundStatusLabel, settleCancellation } from '@/lib/bookingNotifications';
 import { useRazorpay } from '@/hooks/useRazorpay';
 
 interface Booking {
@@ -50,6 +51,7 @@ interface Booking {
   tax_amount: number;
   refund_percentage: number | null;
   refund_amount: number | null;
+  refund_status: string | null;
   status: string;
   payment_status: string;
   guest_name: string;
@@ -128,6 +130,7 @@ const MyBookings = () => {
           tax_amount,
           refund_percentage,
           refund_amount,
+          refund_status,
           status,
           payment_status,
           guest_name,
@@ -183,6 +186,7 @@ const MyBookings = () => {
           tax_amount: Number(b.tax_amount),
           refund_percentage: b.refund_percentage === null ? null : Number(b.refund_percentage),
           refund_amount: b.refund_amount === null ? null : Number(b.refund_amount),
+          refund_status: b.refund_status,
           status: b.status,
           payment_status: b.payment_status,
           guest_name: b.guest_name,
@@ -276,12 +280,15 @@ const MyBookings = () => {
       if (error) throw error;
 
       const summary = data as unknown as RefundSummary;
+      // Sends the saved refund back through Razorpay and emails the guest.
+      const outcome = await settleCancellation(bookingToCancel.id);
+      const refundStatus = outcome?.refund_status ?? (Number(summary.refund_amount) > 0 ? 'pending' : 'not_required');
       setBookings(prev =>
         prev.map(b => b.id === bookingToCancel.id
-          ? { ...b, status: 'cancelled', refund_percentage: Number(summary.refund_percentage), refund_amount: Number(summary.refund_amount) }
+          ? { ...b, status: 'cancelled', refund_percentage: Number(summary.refund_percentage), refund_amount: Number(summary.refund_amount), refund_status: refundStatus }
           : b)
       );
-      setCancelResult({ refund_percentage: Number(summary.refund_percentage), refund_amount: Number(summary.refund_amount), paid: summary.paid === true });
+      setCancelResult({ refund_percentage: Number(summary.refund_percentage), refund_amount: Number(summary.refund_amount), paid: summary.paid === true, refund_status: refundStatus });
       toast.success(summary.paid
         ? `Booking cancelled. Refund: ₹${Number(summary.refund_amount).toLocaleString('en-IN')} (${Number(summary.refund_percentage)}%)`
         : 'Booking cancelled successfully');
@@ -451,6 +458,9 @@ const MyBookings = () => {
                         {booking.status === 'cancelled' && booking.payment_status === 'paid' && booking.refund_amount !== null && (
                           <p className="text-sm text-muted-foreground">
                             Refund: <span className="font-semibold text-foreground">₹{booking.refund_amount.toLocaleString('en-IN')}</span> ({booking.refund_percentage}%)
+                            {booking.refund_amount > 0 && refundStatusLabel(booking.refund_status, 'guest') && (
+                              <span className="block text-xs">{refundStatusLabel(booking.refund_status, 'guest')}</span>
+                            )}
                           </p>
                         )}
 

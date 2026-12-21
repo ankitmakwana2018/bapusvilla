@@ -33,8 +33,10 @@ import {
   CheckCircle,
   XCircle,
   Clock,
-  Banknote
+  Banknote,
+  RotateCcw
 } from 'lucide-react';
+import { notifyBooking, refundStatusLabel, settleCancellation, type RefundOutcome } from '@/lib/bookingNotifications';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { format } from 'date-fns';
@@ -61,6 +63,8 @@ interface Booking {
   commission_amount: number;
   refund_percentage: number | null;
   refund_amount: number | null;
+  refund_status: string | null;
+  refund_error: string | null;
   status: string;
   payment_status: string;
   property_name: string;
@@ -106,6 +110,8 @@ export default function AdminBookings() {
           commission_amount,
           refund_percentage,
           refund_amount,
+          refund_status,
+          refund_error,
           status,
           payment_status,
           properties!inner(name, owner_id),
@@ -141,6 +147,8 @@ export default function AdminBookings() {
         commission_amount: Number(b.commission_amount),
         refund_percentage: b.refund_percentage === null ? null : Number(b.refund_percentage),
         refund_amount: b.refund_amount === null ? null : Number(b.refund_amount),
+        refund_status: b.refund_status,
+        refund_error: b.refund_error,
         status: b.status,
         payment_status: b.payment_status,
         property_name: (b.properties as any)?.name || 'Unknown',
@@ -169,10 +177,29 @@ export default function AdminBookings() {
         prev.map(b => b.id === bookingId ? { ...b, status: newStatus } : b)
       );
       toast.success(`Booking ${newStatus}`);
+      // Email the guest about the change.
+      if (newStatus === 'confirmed') void notifyBooking(bookingId, 'booking_confirmed');
+      if (newStatus === 'cancelled') void settleCancellation(bookingId);
     } catch (error) {
       console.error('Error updating booking:', error);
       toast.error('Failed to update booking');
     }
+  };
+
+  const reportRefund = (amount: number, percentage: number, outcome: RefundOutcome | null, prefix: string) => {
+    const money = `₹${amount.toLocaleString('en-IN')}`;
+    if (!(amount > 0)) toast.success(`${prefix} No refund is due.`);
+    else if (outcome?.refund_status === 'processed') toast.success(`${prefix} Refund of ${money} (${percentage}%) sent via Razorpay.`);
+    else if (outcome?.refund_status === 'manual') toast.warning(`${prefix} Refund of ${money} needs to be paid manually: no Razorpay payment was found.`);
+    else toast.error(`${prefix} Refund of ${money} was not sent${outcome?.refund_error ? `: ${outcome.refund_error}` : '.'} Use "Send Refund via Razorpay" to try again.`);
+  };
+
+  const retryRefund = async (booking: Booking) => {
+    const outcome = await settleCancellation(booking.id);
+    setBookings(prev => prev.map(b => b.id === booking.id
+      ? { ...b, refund_status: outcome?.refund_status ?? b.refund_status, refund_error: outcome?.refund_error ?? b.refund_error }
+      : b));
+    reportRefund(booking.refund_amount ?? 0, booking.refund_percentage ?? 0, outcome, '');
   };
 
   // Admin cancellation records the refund share the admin chooses.
@@ -186,10 +213,14 @@ export default function AdminBookings() {
       });
       if (error) throw error;
       const summary = data as unknown as { refund_percentage: number; refund_amount: number };
+      const refundAmount = Number(summary.refund_amount);
+      // Sends the chosen refund back through Razorpay and emails the guest.
+      const outcome = await settleCancellation(bookingToCancel.id);
       setBookings(prev => prev.map(b => b.id === bookingToCancel.id
-        ? { ...b, status: 'cancelled', refund_percentage: Number(summary.refund_percentage), refund_amount: Number(summary.refund_amount) }
+        ? { ...b, status: 'cancelled', refund_percentage: Number(summary.refund_percentage), refund_amount: refundAmount,
+            refund_status: outcome?.refund_status ?? (refundAmount > 0 ? 'pending' : 'not_required'), refund_error: outcome?.refund_error ?? null }
         : b));
-      toast.success(`Booking cancelled. Refund: ₹${Number(summary.refund_amount).toLocaleString('en-IN')} (${Number(summary.refund_percentage)}%)`);
+      reportRefund(refundAmount, Number(summary.refund_percentage), outcome, 'Booking cancelled.');
       setBookingToCancel(null);
     } catch (error) {
       console.error('Error cancelling booking:', error);
@@ -208,29 +239,10 @@ export default function AdminBookings() {
 
       if (error) throw error;
 
-      // Send confirmation email
-      try {
-        const response = await supabase.functions.invoke('send-payment-confirmation', {
-          body: {
-            guestName: booking.guest_name,
-            guestEmail: booking.guest_email,
-            propertyName: booking.property_name,
-            roomName: booking.room_name,
-            checkIn: booking.check_in,
-            checkOut: booking.check_out,
-            totalAmount: booking.total_amount,
-            bookingId: booking.id
-          }
-        });
-
-        if (response.error) {
-          console.error('Error sending email:', response.error);
-          toast.warning('Payment marked as received but email notification failed');
-        } else {
-          toast.success('Payment received & confirmation email sent!');
-        }
-      } catch (emailError) {
-        console.error('Error sending email:', emailError);
+      // Email the guest a payment confirmation.
+      if (await notifyBooking(booking.id, 'payment_received')) {
+        toast.success('Payment received & confirmation email sent!');
+      } else {
         toast.warning('Payment marked as received but email notification failed');
       }
 
@@ -429,7 +441,9 @@ export default function AdminBookings() {
                       <MealBreakdown value={booking.meal_details} />
                       {booking.extra_bed_total > 0 && <p className="text-xs text-muted-foreground">Includes ₹{booking.extra_bed_total.toLocaleString()} extra beds</p>}
                       {isAdmin && booking.commission_amount > 0 && <p className="text-xs text-muted-foreground">Commission ₹{booking.commission_amount.toLocaleString()} ({booking.commission_percentage}%)</p>}
-                      {booking.status === 'cancelled' && booking.payment_status === 'paid' && booking.refund_amount !== null && <p className="text-xs text-destructive">Refund ₹{booking.refund_amount.toLocaleString()} ({booking.refund_percentage}%)</p>}
+                      {booking.status === 'cancelled' && booking.payment_status === 'paid' && booking.refund_amount !== null && <p className="text-xs text-destructive">Refund ₹{booking.refund_amount.toLocaleString()} ({booking.refund_percentage}%)
+                        {booking.refund_amount > 0 && refundStatusLabel(booking.refund_status, 'admin') && <span className="block text-muted-foreground" title={booking.refund_error ?? undefined}>{refundStatusLabel(booking.refund_status, 'admin')}</span>}
+                      </p>}
                     </TableCell>
                     <TableCell>{getStatusBadge(booking.status)}</TableCell>
                     <TableCell>{getPaymentBadge(booking.payment_status)}</TableCell>
@@ -463,6 +477,12 @@ export default function AdminBookings() {
                             <DropdownMenuItem onClick={() => setBookingToCancel(booking)}>
                               <XCircle className="w-4 h-4 mr-2" />
                               Cancel Booking
+                            </DropdownMenuItem>
+                          )}
+                          {isAdmin && booking.status === 'cancelled' && booking.payment_status === 'paid' && (booking.refund_amount ?? 0) > 0 && booking.refund_status !== 'processed' && (
+                            <DropdownMenuItem onClick={() => retryRefund(booking)}>
+                              <RotateCcw className="w-4 h-4 mr-2" />
+                              Send Refund via Razorpay
                             </DropdownMenuItem>
                           )}
                           {booking.payment_status !== 'paid' && booking.status !== 'cancelled' && (

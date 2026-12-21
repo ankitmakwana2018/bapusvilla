@@ -10,6 +10,7 @@ import { CalendarDays, Users, Check, Minus, Plus, ArrowRight, Loader2 } from 'lu
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
+import { notifyBooking } from '@/lib/bookingNotifications';
 import { format, differenceInDays } from 'date-fns';
 import { stayTotal, PriceRule } from '@/lib/roomPricing';
 import { allocateGuests, extraBedTotal, requiredRooms } from '@/lib/guestPricing';
@@ -284,7 +285,7 @@ const Booking = () => {
         total_amount: totalPrice,
         status: 'pending',
       };
-      const { error } = resumeId
+      const { data: saved, error } = resumeId
         ? await supabase.rpc('edit_and_resume_my_booking', {
             _booking_id: resumeId,
             _room_type_id: selectedRoom.id,
@@ -298,9 +299,13 @@ const Booking = () => {
             _guest_phone: formData.phone,
             _special_requests: formData.specialRequests,
           })
-        : await supabase.from('bookings').insert(bookingInput);
+        : await supabase.from('bookings').insert(bookingInput).select('id').single();
 
       if (error) throw error;
+
+      // Email the guest (and admin) that the booking request was received.
+      const savedId = resumeId || (saved as { id?: string } | null)?.id;
+      if (savedId) void notifyBooking(savedId, 'booking_created');
 
       toast({
         title: resumeId ? 'Booking Reconfirmed!' : 'Booking Submitted!',

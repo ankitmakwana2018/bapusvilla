@@ -1,8 +1,5 @@
 project_id = "xcyrsmjgztqywfotopiy"
 
-[functions.send-payment-confirmation]
-verify_jwt = false
-
 [functions.create-razorpay-order]
 verify_jwt = false
 
