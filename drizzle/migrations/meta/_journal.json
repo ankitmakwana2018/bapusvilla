@@ -92,6 +92,13 @@
       "when": 1797869450345,
       "tag": "0012_automatic_refunds_and_booking_emails",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797873153525,
+      "tag": "0013_admin_daily_booking_summaries",
+      "breakpoints": true
     }
   ]
 }

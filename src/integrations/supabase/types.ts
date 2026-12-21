@@ -211,6 +211,37 @@ export type Database = {
           },
         ]
       }
+      daily_booking_summaries: {
+        Row: {
+          failure_message: string | null
+          generated_at: string | null
+          metrics: NonNullable<Json>
+          snapshot_at: string
+          status: string
+          summary: string | null
+          summary_date: string
+        }
+        ComputedFields: never
+        Insert: {
+          failure_message?: string | null
+          generated_at?: string | null
+          metrics: NonNullable<Json>
+          snapshot_at?: string
+          status: string
+          summary?: string | null
+          summary_date: string
+        }
+        Update: {
+          failure_message?: string | null
+          generated_at?: string | null
+          metrics?: NonNullable<Json>
+          snapshot_at?: string
+          status?: string
+          summary?: string | null
+          summary_date?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -553,6 +584,10 @@ export type Database = {
         Returns: Json
       }
       cancel_my_booking: { Args: { _booking_id: string }; Returns: undefined }
+      daily_booking_metrics: {
+        Args: { _at: string; _day: string }
+        Returns: Json
+      }
       edit_and_resume_my_booking: {
         Args: {
           _booking_id: string

@@ -16,6 +16,7 @@ import { Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { format } from 'date-fns';
+import { DailyBookingSummary } from '@/components/admin/DailyBookingSummary';
 
 interface DashboardStats {
   totalProperties: number;
@@ -199,6 +200,8 @@ export default function AdminDashboard() {
           </Card>
         ))}
       </div>
+
+      {isAdmin && <DailyBookingSummary />}
 
       {/* Recent Bookings */}
       <Card>

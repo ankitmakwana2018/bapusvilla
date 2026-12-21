@@ -53,3 +53,8 @@
 - [x] Verify cancellation, refund status, retry and protections with temporary bookings (removed).
 - [ ] A real Razorpay refund has not been exercised: it needs a booking paid online through Razorpay.
 - [ ] Emails cannot be delivered yet: the saved Resend key is rejected as invalid and no sender domain is set up; awaiting the user's email domain setup or a new key.
+
+# AI daily booking summary
+- [x] Add active-admin-only daily booking aggregates and a shared saved summary for each date.
+- [x] Connect AI Gateway streaming generation to the admin dashboard with India-time dates and clear snapshot totals.
+- [x] Verify real AI summary generation, saved reloads without another AI call, exact snapshot totals, empty days, and anonymous rejection; active-admin access rules pass automated tests.
