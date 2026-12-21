@@ -1,7 +1,9 @@
 project_id = "xcyrsmjgztqywfotopiy"
 
-[functions.create-razorpay-order]
-verify_jwt = false
-
-[functions.verify-razorpay-payment]
-verify_jwt = false
+[functions]
+  [functions.auth-email-hook]
+    verify_jwt = false
+  [functions.create-razorpay-order]
+    verify_jwt = false
+  [functions.verify-razorpay-payment]
+    verify_jwt = false
