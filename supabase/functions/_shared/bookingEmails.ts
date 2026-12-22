@@ -1,6 +1,7 @@
 // Builds and sends the booking notification emails (guest + admin copy) and logs each one
 // so the same event is never emailed twice.
 // deno-lint-ignore-file no-explicit-any
+import { sendTemplateEmail } from './transactional-email-templates/send-email.ts';
 export type BookingEmailEvent =
   | 'booking_created'
   | 'booking_confirmed'
@@ -8,12 +9,9 @@ export type BookingEmailEvent =
   | 'booking_cancelled'
   | 'refund_processed';
 
-const FROM = Deno.env.get('EMAIL_FROM') || 'BapusVilla <onboarding@resend.dev>';
 const SITE_URL = (Deno.env.get('SITE_URL') || 'https://bapusvilla.lovable.app').replace(/\/$/, '');
 const ADMIN_COPY_EVENTS: BookingEmailEvent[] = ['booking_created', 'payment_received', 'booking_cancelled'];
 
-const esc = (value: unknown) =>
-  String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 const money = (value: unknown) => `₹${Number(value ?? 0).toLocaleString('en-IN')}`;
 const day = (value: string) =>
   new Date(`${value}T00:00:00Z`).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -62,55 +60,27 @@ function content(event: BookingEmailEvent, b: any): { subject: string; title: st
   }
 }
 
-function render(event: BookingEmailEvent, b: any, propertyName: string, roomName: string, forAdmin: boolean): { subject: string; html: string } {
+function templateData(event: BookingEmailEvent, b: any, propertyName: string, roomName: string, forAdmin: boolean) {
   const c = content(event, b);
-  const row = (label: string, value: string) =>
-    `<tr><td style="padding:8px 0;color:#666666;border-bottom:1px solid #eeeeee;">${esc(label)}</td><td style="padding:8px 0;font-weight:600;color:#222222;text-align:right;border-bottom:1px solid #eeeeee;">${esc(value)}</td></tr>`;
   const rows = [
-    row('Booking ID', String(b.id).slice(0, 8).toUpperCase()),
-    row('Property', propertyName),
-    row('Room', roomName),
-    row('Check-in', day(b.check_in)),
-    row('Check-out', day(b.check_out)),
-    row('Guests', String(b.guests_count)),
-    row('Total amount', money(b.total_amount)),
+    { label: 'Booking ID', value: String(b.id).slice(0, 8).toUpperCase() },
+    { label: 'Property', value: propertyName }, { label: 'Room', value: roomName },
+    { label: 'Check-in', value: day(b.check_in) }, { label: 'Check-out', value: day(b.check_out) },
+    { label: 'Guests', value: String(b.guests_count) }, { label: 'Total amount', value: money(b.total_amount) },
     ...(event === 'booking_cancelled' || event === 'refund_processed'
-      ? (b.payment_status === 'paid' && b.refund_amount !== null ? [row('Refund', `${money(b.refund_amount)} (${Number(b.refund_percentage ?? 0)}%)`)] : [])
-      : []),
-    ...(forAdmin ? [row('Guest', `${b.guest_name} · ${b.guest_email}${b.guest_phone ? ` · ${b.guest_phone}` : ''}`)] : []),
-  ].join('');
-  const html = `<!DOCTYPE html><html><body style="margin:0;background:#ffffff;font-family:Arial,Helvetica,sans-serif;color:#333333;line-height:1.6;">
-<div style="max-width:600px;margin:0 auto;padding:20px;">
-  <div style="background:#1a1a2e;color:#ffffff;padding:28px;text-align:center;border-radius:10px 10px 0 0;">
-    <h1 style="margin:0;font-size:24px;">${esc(c.title)}</h1>
-  </div>
-  <div style="background:#f8f9fa;padding:28px;border-radius:0 0 10px 10px;">
-    <p>${forAdmin ? 'Admin copy of a guest notification.' : `Dear ${esc(b.guest_name)},`}</p>
-    <p>${esc(c.intro)}</p>
-    <table style="width:100%;border-collapse:collapse;background:#ffffff;border-radius:8px;padding:16px;margin:16px 0;" cellpadding="0" cellspacing="0"><tbody>${rows}</tbody></table>
-    ${c.extra ? `<p>${esc(c.extra)}</p>` : ''}
-    <p style="text-align:center;margin:24px 0;"><a href="${SITE_URL}/${forAdmin ? 'admin/bookings' : 'my-bookings'}" style="background:#0f766e;color:#ffffff;text-decoration:none;padding:12px 24px;border-radius:6px;display:inline-block;">View booking</a></p>
-    <p style="text-align:center;color:#888888;font-size:13px;margin:0;">Thank you for choosing BapusVilla.<br>This is an automated email.</p>
-  </div>
-</div></body></html>`;
-  return { subject: forAdmin ? `[Admin] ${c.subject} – ${b.guest_name}` : c.subject, html };
+      ? (b.payment_status === 'paid' && b.refund_amount != null ? [{ label: 'Refund', value: `${money(b.refund_amount)} (${Number(b.refund_percentage ?? 0)}%)` }] : []) : []),
+    ...(forAdmin ? [{ label: 'Guest', value: `${b.guest_name} · ${b.guest_email}${b.guest_phone ? ` · ${b.guest_phone}` : ''}` }] : []),
+  ];
+  return { guestName: b.guest_name, intro: c.intro, extra: c.extra, rows, forAdmin,
+    bookingUrl: `${SITE_URL}/${forAdmin ? 'admin/bookings' : 'my-bookings'}` };
 }
 
-async function resendSend(to: string[], subject: string, html: string): Promise<string | null> {
-  const key = Deno.env.get('RESEND_API_KEY');
-  if (!key) return 'Email service is not configured';
-  try {
-    const res = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
-      body: JSON.stringify({ from: FROM, to, subject, html }),
-    });
-    if (res.ok) return null;
-    const body = await res.text();
-    return `[${res.status}] ${body.slice(0, 400)}`;
-  } catch (error) {
-    return error instanceof Error ? error.message : 'Email request failed';
-  }
+/** Every recipient has its own managed idempotency key; never include personal data in that key. */
+async function sendNotice(event: BookingEmailEvent, b: any, key: string, recipient: string, audience: string, data: Record<string, unknown>) {
+  return await sendTemplateEmail(event.replace(/_/g, '-'), recipient, {
+    templateData: data,
+    idempotencyKey: `booking-${b.id}-${event}-${key || 'initial'}-${audience}`,
+  });
 }
 
 export interface EmailResult { sent: boolean; skipped?: boolean; error?: string }
@@ -139,26 +109,42 @@ export async function sendBookingEmail(admin: any, bookingId: string, event: Boo
     const propertyName = property?.name ?? 'BapusVilla stay';
     const roomName = room?.name ?? 'Room';
 
-    const guestMail = render(event, b, propertyName, roomName, false);
-    const error = await resendSend([b.guest_email], guestMail.subject, guestMail.html);
-    await admin.from('booking_email_log').update({ status: error ? 'failed' : 'sent', error })
-      .eq('booking_id', bookingId).eq('event', event).eq('dedupe_key', key);
-    if (error) console.error(`Booking email ${event} to guest failed: ${error}`);
+    let guestSent = false;
+    let guestSuppressed = false;
+    const failures: string[] = [];
+    try {
+      const result = await sendNotice(event, b, key, b.guest_email, 'guest', templateData(event, b, propertyName, roomName, false));
+      guestSent = result.sent;
+      guestSuppressed = 'reason' in result && result.reason === 'recipient_suppressed';
+    } catch (error) {
+      failures.push(error instanceof Error ? error.message : 'Guest email failed');
+    }
 
     if (ADMIN_COPY_EVENTS.includes(event)) {
-      const { data: roles } = await admin.from('user_roles').select('user_id').eq('role', 'admin');
-      const ids = (roles ?? []).map((r: any) => r.user_id);
+      const { data: roles, error: rolesError } = await admin.from('user_roles').select('user_id').eq('role', 'admin');
+      if (rolesError) failures.push('Could not load admin recipients');
+      const ids = [...new Set((roles ?? []).map((r: any) => r.user_id))];
       if (ids.length) {
-        const { data: admins } = await admin.from('profiles').select('email').in('id', ids).eq('is_active', true);
-        const emails = [...new Set((admins ?? []).map((p: any) => p.email).filter(Boolean))] as string[];
-        const adminMail = render(event, b, propertyName, roomName, true);
-        for (const email of emails) {
-          const adminError = await resendSend([email], adminMail.subject, adminMail.html);
-          if (adminError) console.error(`Booking email ${event} admin copy failed: ${adminError}`);
+        const { data: admins, error: adminsError } = await admin.from('profiles').select('id, email').in('id', ids).eq('is_active', true);
+        if (adminsError) failures.push('Could not load admin email addresses');
+        const unique = new Map<string, any>();
+        for (const profile of admins ?? []) if (profile.email) unique.set(profile.email, profile);
+        for (const profile of unique.values()) {
+          try {
+            await sendNotice(event, b, key, profile.email, `admin-${profile.id}`, templateData(event, b, propertyName, roomName, true));
+          } catch (error) {
+            failures.push(error instanceof Error ? error.message : 'Admin email failed');
+          }
         }
       }
     }
-    return error ? { sent: false, error } : { sent: true };
+    // Keep the existing audit record, not an email queue. Failed events can be retried;
+    // managed idempotency prevents recipients already accepted from getting another email.
+    const error = failures.length ? failures.join('; ') : null;
+    await admin.from('booking_email_log').update({ status: error ? 'failed' : guestSuppressed ? 'suppressed' : 'sent', error })
+      .eq('booking_id', bookingId).eq('event', event).eq('dedupe_key', key);
+    if (error) console.error(`Booking email ${event} failed: ${error}`);
+    return { sent: guestSent, ...(error ? { error } : {}) };
   } catch (error) {
     console.error('sendBookingEmail error:', error);
     return { sent: false, error: error instanceof Error ? error.message : 'Email failed' };

@@ -38,7 +38,7 @@ Deno.serve(async (req) => {
 
     const admin = serviceClient();
     const { data: booking } = await admin.from('bookings')
-      .select('id, total_amount, payment_status, razorpay_payment_id').eq('id', booking_id).maybeSingle();
+      .select('id, total_amount, payment_status, razorpay_payment_id, status').eq('id', booking_id).maybeSingle();
     if (!booking) return json({ error: 'Booking not found' }, 404);
 
     // The order must have been created for this booking and paid for its full saved total.
@@ -55,6 +55,7 @@ Deno.serve(async (req) => {
     }).eq('id', booking_id);
     if (updateError) throw new Error('Failed to update booking status');
 
+    if (booking.status !== 'confirmed') await sendBookingEmail(admin, booking_id, 'booking_confirmed');
     await sendBookingEmail(admin, booking_id, 'payment_received');
 
     return json({ success: true, message: 'Payment verified and booking confirmed', booking_id, payment_id: razorpay_payment_id });

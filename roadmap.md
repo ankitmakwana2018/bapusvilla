@@ -52,7 +52,8 @@
 - [x] Build guest emails (booking received, confirmed, payment received, cancelled/refund) with an admin copy, sent once per event.
 - [x] Verify cancellation, refund status, retry and protections with temporary bookings (removed).
 - [ ] A real Razorpay refund has not been exercised: it needs a booking paid online through Razorpay.
-- [ ] Emails cannot be delivered yet: the saved Resend key is rejected as invalid and no sender domain is set up; awaiting the user's email domain setup or a new key.
+- [x] Connect all five booking notifications and admin copies to the configured Lovable email sender.
+- [ ] Live inbox delivery awaits DNS verification of notify.bapusvilla.com.
 
 # AI daily booking summary
 - [x] Add active-admin-only daily booking aggregates and a shared saved summary for each date.
@@ -63,3 +64,7 @@
 - [x] Reports page in the admin panel: bookings, sales, refunds, net revenue, tax, commission (admin only), unpaid and room nights for a chosen period, by date booked or check-in date.
 - [x] Breakdowns by month, property, area, room type and status, each downloadable, plus a full booking list download.
 - [x] Verified as the signed-in admin: totals match the database, both downloads work, empty ranges show no data.
+
+# Lovable booking email sender
+- [x] Add branded previews for booking, confirmation, payment, cancellation and refund emails.
+- [x] Verify sender integration, event deduplication and suppression; deploy all sending functions (20 tests pass; all five templates render and escape recipient data).

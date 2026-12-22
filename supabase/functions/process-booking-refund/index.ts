@@ -97,8 +97,8 @@ Deno.serve(async (req) => {
       }
     }
 
-    const mail = await sendBookingEmail(admin, bookingId, 'booking_cancelled');
-    if (mail.skipped && newlyProcessed) await sendBookingEmail(admin, bookingId, 'refund_processed');
+    await sendBookingEmail(admin, bookingId, 'booking_cancelled');
+    if (newlyProcessed) await sendBookingEmail(admin, bookingId, 'refund_processed');
 
     const { data: fresh } = await admin.from('bookings')
       .select('refund_status, refund_amount, refund_percentage, refund_error').eq('id', bookingId).maybeSingle();
