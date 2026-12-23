@@ -9,6 +9,7 @@ import {
   Users,
   Settings,
   UserCog,
+  Mail,
   LogOut
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -23,6 +24,7 @@ const navItems = [
   { href: '/admin/analytics', icon: BarChart3, label: 'Analytics' },
   { href: '/admin/reports', icon: ClipboardList, label: 'Reports' },
   { href: '/admin/users', icon: Users, label: 'Users' },
+  { href: '/admin/contact-messages', icon: Mail, label: 'Contact Messages' },
   { href: '/admin/settings', icon: Settings, label: 'Settings' },
   { href: '/account', icon: UserCog, label: 'Account Settings' },
 ];

@@ -223,6 +223,40 @@ export type Database = {
           },
         ]
       }
+      contact_submissions: {
+        Row: {
+          created_at: string
+          email: string
+          email_status: string
+          id: string
+          message: string
+          name: string
+          phone: string
+          subject: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email: string
+          email_status?: string
+          id?: string
+          message: string
+          name: string
+          phone?: string
+          subject: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          email_status?: string
+          id?: string
+          message?: string
+          name?: string
+          phone?: string
+          subject?: string
+        }
+        Relationships: []
+      }
       daily_booking_summaries: {
         Row: {
           failure_message: string | null

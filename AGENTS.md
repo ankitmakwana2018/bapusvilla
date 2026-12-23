@@ -19,3 +19,4 @@
 - Create property-returned-to-review alerts on the property state transition for active admins, and combine them with booking alerts through an ownership-checked function; repeated pending saves must not generate duplicate alerts.
 - Profile email follows the confirmed sign-in email through a database trigger and is not directly editable, because owner and admin alerts are sent to it.
 - Send a published or approved property back to pending review, in a database trigger on room and date-rate writes, whenever a non-admin changes a price; guests are then only ever charged prices an admin has approved, so price saves must skip unchanged rows.
+- Contact submissions use a public validated form function with a fixed email recipient and private admin-only stored copies; share its validation schema with the browser to avoid mismatched acceptance rules.

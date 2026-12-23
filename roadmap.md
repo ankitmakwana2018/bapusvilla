@@ -1,3 +1,8 @@
+# Contact page and messages
+- [x] Update contact details and replace the map placeholder.
+- [x] Store validated messages privately and email info@bapusvilla.com.
+- [x] Add admin message access and verify a real test submission and send; test entry removed.
+
 # Responsive layouts
 - [x] Audit public, account, host, and admin pages at phone, tablet, and desktop widths.
 - [x] Fix mobile navigation, overflowing filters, cramped search fields, host steps, and admin navigation.

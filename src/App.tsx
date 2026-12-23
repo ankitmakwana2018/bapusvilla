@@ -32,6 +32,7 @@ import AdminAnalytics from "./pages/admin/AdminAnalytics";
 import AdminReports from "./pages/admin/AdminReports";
 import AdminUsers from "./pages/admin/AdminUsers";
 import AdminSettings from "./pages/admin/AdminSettings";
+import AdminContactMessages from "./pages/admin/AdminContactMessages";
 import AdminPropertyNew from "./pages/admin/AdminPropertyNew";
 import AdminPropertyEdit from "./pages/admin/AdminPropertyEdit";
 
@@ -76,6 +77,7 @@ const App = () => (
               <Route path="reports" element={<AdminReports />} />
               <Route path="users" element={<AdminUsers />} />
               <Route path="settings" element={<AdminSettings />} />
+              <Route path="contact-messages" element={<AdminContactMessages />} />
             </Route>
             
             <Route path="*" element={<NotFound />} />

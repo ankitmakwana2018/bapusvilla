@@ -4,6 +4,10 @@ import { MapPin, Phone, Mail, Clock, Send } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
+import { contactSchema } from '../../supabase/functions/submit-contact/schema';
+
+const mapLink = 'https://www.google.com/maps?gs_lcrp=EgRlZGdlKgYIABBFGDsyBggAEEUYOzIGCAEQRRg8MgkIAhAAGA0YgAQyCggDEAAYogQYiQUyBwgEEAAY7wUyBwgFEAAY7wUyBggGEEUYPDIGCAcQRRg80gEIMzYxNmowajeoAgGwAgE&um=1&ie=UTF-8&fb=1&gl=in&sa=X&geocode=KX1M7v9y6787MbFX6PAq1ffp&daddr=next+to+Mahindra+Showroom,+opp.+paper+boat,+Sangolda,+Goa+403511';
 
 const Contact = () => {
   const { toast } = useToast();
@@ -13,23 +17,32 @@ const Contact = () => {
     phone: '',
     subject: '',
     message: '',
+    website: '',
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
+    const parsed = contactSchema.safeParse(formData);
+    if (!parsed.success) {
+      toast({ title: 'Please check your message', description: parsed.error.issues[0].message, variant: 'destructive' });
+      return;
+    }
     setIsSubmitting(true);
-    
-    // Simulate form submission
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    
-    toast({
-      title: 'Message Sent!',
-      description: "Thank you for reaching out. We'll get back to you within 24 hours.",
-    });
-    
-    setFormData({ name: '', email: '', phone: '', subject: '', message: '' });
-    setIsSubmitting(false);
+    try {
+      const { data, error } = await supabase.functions.invoke('submit-contact', { body: parsed.data });
+      if (error || !data?.saved) throw new Error('Your message was not saved. Please try again or contact us by phone or email.');
+      toast({
+        title: data.emailed ? 'Message Sent!' : 'Message Saved',
+        description: data.emailed ? 'Your message has been sent to the BapusVilla team. Thank you for reaching out.' : 'Your message is saved for our team, but the email notification could not be sent.',
+      });
+      setFormData({ name: '', email: '', phone: '', subject: '', message: '', website: '' });
+    } catch (error) {
+      toast({ title: 'Unable to send message', description: error instanceof Error ? error.message : 'Please try again.', variant: 'destructive' });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
@@ -79,8 +92,8 @@ const Contact = () => {
                     <div>
                       <h3 className="font-medium text-foreground mb-1">Location</h3>
                       <p className="text-muted-foreground">
-                        123 Beach Road, Vagator,<br />
-                        North Goa, India 403509
+                        Next to Mahindra Showroom, opposite Paper Boat,<br />
+                        Sangolda, Goa 403511
                       </p>
                     </div>
                   </div>
@@ -92,9 +105,11 @@ const Contact = () => {
                     <div>
                       <h3 className="font-medium text-foreground mb-1">Phone</h3>
                       <p className="text-muted-foreground">
-                        <a href="tel:+919876543210" className="hover:text-primary transition-colors">
-                          +91 98765 43210
+                        <a href="tel:+918411031865" className="hover:text-primary transition-colors">
+                          84110 31865
                         </a>
+                        <span>, </span>
+                        <a href="tel:+918160599191" className="hover:text-primary transition-colors">81605 99191</a>
                       </p>
                     </div>
                   </div>
@@ -106,8 +121,8 @@ const Contact = () => {
                     <div>
                       <h3 className="font-medium text-foreground mb-1">Email</h3>
                       <p className="text-muted-foreground">
-                        <a href="mailto:hello@bapusvilla.com" className="hover:text-primary transition-colors">
-                          hello@bapusvilla.com
+                        <a href="mailto:info@bapusvilla.com" className="hover:text-primary transition-colors">
+                          info@bapusvilla.com
                         </a>
                       </p>
                     </div>
@@ -126,24 +141,41 @@ const Contact = () => {
                   </div>
                 </div>
 
-                {/* Map Placeholder */}
-                <div className="rounded-xl overflow-hidden h-64 bg-secondary/50 flex items-center justify-center">
-                  <p className="text-muted-foreground">Interactive Map Coming Soon</p>
+                <div className="space-y-3">
+                  <div className="rounded-xl overflow-hidden h-64 bg-secondary/50">
+                    <iframe
+                      title="BapusVilla location map"
+                      src="https://www.google.com/maps?q=next%20to%20Mahindra%20Showroom%2C%20opp.%20paper%20boat%2C%20Sangolda%2C%20Goa%20403511&output=embed"
+                      className="w-full h-full border-0"
+                      loading="lazy"
+                      referrerPolicy="no-referrer"
+                      allowFullScreen
+                    />
+                  </div>
+                  <a href={mapLink} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-primary underline underline-offset-4">
+                    <MapPin className="h-4 w-4" /> Open in Google Maps
+                  </a>
                 </div>
               </div>
 
               {/* Contact Form */}
-              <div className="bg-card rounded-2xl p-8 shadow-soft">
+              <div className="bg-card rounded-2xl p-4 sm:p-8 shadow-soft">
                 <h3 className="heading-card text-foreground mb-6">Send a Message</h3>
                 <form onSubmit={handleSubmit} className="space-y-6">
+                  <div className="hidden" aria-hidden="true">
+                    <label htmlFor="contact-website">Leave this field empty</label>
+                    <input id="contact-website" name="website" value={formData.website} onChange={handleChange} tabIndex={-1} autoComplete="off" maxLength={200} />
+                  </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
-                      <label className="text-label text-muted-foreground mb-2 block">
+                      <label htmlFor="contact-name" className="text-label text-muted-foreground mb-2 block">
                         Your Name *
                       </label>
                       <input
                         type="text"
+                        id="contact-name"
                         name="name"
+                        maxLength={100}
                         value={formData.name}
                         onChange={handleChange}
                         required
@@ -152,12 +184,14 @@ const Contact = () => {
                       />
                     </div>
                     <div>
-                      <label className="text-label text-muted-foreground mb-2 block">
+                      <label htmlFor="contact-email" className="text-label text-muted-foreground mb-2 block">
                         Email Address *
                       </label>
                       <input
                         type="email"
+                        id="contact-email"
                         name="email"
+                        maxLength={255}
                         value={formData.email}
                         onChange={handleChange}
                         required
@@ -169,12 +203,14 @@ const Contact = () => {
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
-                      <label className="text-label text-muted-foreground mb-2 block">
+                      <label htmlFor="contact-phone" className="text-label text-muted-foreground mb-2 block">
                         Phone Number
                       </label>
                       <input
                         type="tel"
+                        id="contact-phone"
                         name="phone"
+                        maxLength={30}
                         value={formData.phone}
                         onChange={handleChange}
                         className="w-full h-12 px-4 rounded-lg bg-background border border-input focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all outline-none"
@@ -182,10 +218,11 @@ const Contact = () => {
                       />
                     </div>
                     <div>
-                      <label className="text-label text-muted-foreground mb-2 block">
+                      <label htmlFor="contact-subject" className="text-label text-muted-foreground mb-2 block">
                         Subject *
                       </label>
                       <select
+                        id="contact-subject"
                         name="subject"
                         value={formData.subject}
                         onChange={handleChange}
@@ -202,11 +239,13 @@ const Contact = () => {
                   </div>
 
                   <div>
-                    <label className="text-label text-muted-foreground mb-2 block">
+                    <label htmlFor="contact-message" className="text-label text-muted-foreground mb-2 block">
                       Your Message *
                     </label>
                     <textarea
-                      name="message"
+                      id="contact-message"
+                        name="message"
+                        maxLength={3000}
                       value={formData.message}
                       onChange={handleChange}
                       required

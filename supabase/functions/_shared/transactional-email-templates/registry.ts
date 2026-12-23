@@ -1,3 +1,4 @@
+import { template as contact_message } from './contact-message.tsx'
 import { template as booking_created } from './booking-created.tsx'
 import { template as booking_confirmed } from './booking-confirmed.tsx'
 import { template as payment_received } from './payment-received.tsx'
@@ -23,6 +24,7 @@ export interface TemplateEntry {
  *   // then add to TEMPLATES: 'welcome': welcomeTemplate
  */
 export const TEMPLATES: Record<string, TemplateEntry> = {
+  'contact-message': contact_message,
   'booking-created': booking_created,
   'booking-confirmed': booking_confirmed,
   'payment-received': payment_received,
