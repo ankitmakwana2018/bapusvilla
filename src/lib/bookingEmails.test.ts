@@ -20,7 +20,7 @@ const booking = {
   refund_status: 'processed', razorpay_payment_id: 'payment-id', razorpay_refund_id: 'refund-id', cancelled_at: 'cancel-time', updated_at: 'request-time',
 };
 
-function fakeAdmin(overrides: Record<string, any> = {}) {
+function fakeAdmin(overrides: Record<string, any> = {}, property: Record<string, any> | null = { name: 'Villa' }) {
   const logs = new Map<string, { status: string; error?: string | null }>();
   const current = { ...booking, ...overrides };
   return {
@@ -32,7 +32,7 @@ function fakeAdmin(overrides: Record<string, any> = {}) {
         update(value: any) { action = 'update'; payload = value; return query; },
         select() { return query; }, eq(name: string, value: any) { filters[name] = value; return query; },
         in() { return query; },
-        async maybeSingle() { return { data: table === 'bookings' ? current : { name: table === 'properties' ? 'Villa' : 'Suite' } }; },
+        async maybeSingle() { return { data: table === 'bookings' ? current : table === 'properties' ? property : { name: 'Suite' } }; },
         then(resolve: any, reject: any) {
           let result: any = { data: [], error: null };
           if (table === 'booking_email_log') {
@@ -105,6 +105,30 @@ describe('Lovable booking email integration', () => {
   it('shows a Pay Now button in the guest confirmation email while payment is pending', async () => {
     await sendBookingEmail(fakeAdmin({ payment_status: 'pending' }), booking.id, 'booking_confirmed');
     expect(send.mock.calls[0][2].templateData.buttonText).toBe('Pay Now');
+  });
+  it('includes saved property details in payment receipts for the guest and admin', async () => {
+    await sendBookingEmail(fakeAdmin({ room_count: 2 }, {
+      name: 'Villa', address: '12 Beach Road', city: 'Goa', state: null, zip_code: '403001', country: 'India',
+      contact_phone: '+91 9876543210', contact_email: 'host@example.com',
+    }), booking.id, 'payment_received');
+    for (const call of send.mock.calls) {
+      expect(call[2].templateData.propertyRows).toEqual([
+        { label: 'Property name', value: 'Villa' }, { label: 'Address', value: '12 Beach Road, Goa, 403001, India' },
+        { label: 'Contact phone', value: '+91 9876543210' }, { label: 'Contact email', value: 'host@example.com' },
+        { label: 'Room type', value: 'Suite' }, { label: 'Rooms booked', value: '2' },
+      ]);
+    }
+  });
+  it('omits unavailable property contact details without inventing them', async () => {
+    await sendBookingEmail(fakeAdmin({}, null), booking.id, 'payment_received');
+    expect(send.mock.calls[0][2].templateData.propertyRows).toEqual([
+      { label: 'Property name', value: 'BapusVilla stay' }, { label: 'Room type', value: 'Suite' },
+      { label: 'Rooms booked', value: '1' },
+    ]);
+  });
+  it('keeps the additional property section limited to payment receipts', async () => {
+    await sendBookingEmail(fakeAdmin(), booking.id, 'booking_confirmed');
+    expect(send.mock.calls[0][2].templateData.propertyRows).toEqual([]);
   });
   it('keeps the View booking button in the confirmation email once the booking is paid', async () => {
     await sendBookingEmail(fakeAdmin(), booking.id, 'booking_confirmed');

@@ -9,6 +9,7 @@ export interface BookingNoticeProps {
   intro?: string
   extra?: string
   rows?: Array<{ label: string; value: string }>
+  propertyRows?: Array<{ label: string; value: string }>
   bookingUrl?: string
   buttonText?: string
   forAdmin?: boolean
@@ -24,7 +25,7 @@ const subjects: Record<NoticeEvent, string> = {
   refund_processed: 'Your refund is on its way',
 }
 
-export const BookingNotice = ({ guestName, title = 'Booking update', intro = 'There is an update to your BapusVilla booking.', extra, rows = [], bookingUrl = 'https://bapusvilla.lovable.app/my-bookings', buttonText = 'View booking', forAdmin = false }: BookingNoticeProps) => (
+export const BookingNotice = ({ guestName, title = 'Booking update', intro = 'There is an update to your BapusVilla booking.', extra, rows = [], propertyRows = [], bookingUrl = 'https://bapusvilla.lovable.app/my-bookings', buttonText = 'View booking', forAdmin = false }: BookingNoticeProps) => (
   <Html lang="en" dir="ltr">
     <Head />
     <Preview>{title} — BapusVilla</Preview>
@@ -38,6 +39,12 @@ export const BookingNotice = ({ guestName, title = 'Booking update', intro = 'Th
         <Section style={{ backgroundColor: '#faf7f2', borderRadius: '8px', padding: '16px 20px' }}>
           {rows.map((row) => <Text key={row.label} style={{ margin: '10px 0', fontSize: '14px' }}><strong>{row.label}: </strong>{row.value}</Text>)}
         </Section>
+        {propertyRows.length > 0 && <>
+          <Heading as="h2" style={{ fontSize: '20px', marginTop: '24px' }}>Property Details</Heading>
+          <Section style={{ backgroundColor: '#faf7f2', borderRadius: '8px', padding: '16px 20px' }}>
+            {propertyRows.map((row) => <Text key={row.label} style={{ margin: '10px 0', fontSize: '14px' }}><strong>{row.label}: </strong>{row.value}</Text>)}
+          </Section>
+        </>}
         {extra && <Text style={{ lineHeight: '26px' }}>{extra}</Text>}
         <Section style={{ margin: '24px 0' }}>
           <Button href={bookingUrl} style={{ backgroundColor: '#d77742', color: '#ffffff', borderRadius: '8px', padding: '12px 24px', textDecoration: 'none' }}>{buttonText}</Button>
@@ -56,6 +63,11 @@ export function createBookingTemplate(event: NoticeEvent): TemplateEntry {
     displayName: title,
     previewData: {
       guestName: 'Sample guest', intro: `This is a preview of your ${title.toLowerCase()} email.`,
+      ...(event === 'payment_received' ? { propertyRows: [
+        { label: 'Property name', value: 'Sample villa' }, { label: 'Address', value: '123 Sample Road, Goa, India' },
+        { label: 'Contact phone', value: '+91 00000 00000' }, { label: 'Contact email', value: 'host@example.com' },
+        { label: 'Room type', value: 'Suite' }, { label: 'Rooms booked', value: '1' },
+      ] } : {}),
       rows: [{ label: 'Booking ID', value: 'PREVIEW' }, { label: 'Property', value: 'Sample villa' }, { label: 'Total amount', value: '₹11,800' },
         ...(event === 'booking_cancelled' || event === 'refund_processed' ? [{ label: 'Refund', value: '₹10,000' }] : [])],
     },

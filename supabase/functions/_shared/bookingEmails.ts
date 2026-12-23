@@ -60,7 +60,7 @@ function content(event: BookingEmailEvent, b: any): { subject: string; title: st
   }
 }
 
-function templateData(event: BookingEmailEvent, b: any, propertyName: string, roomName: string, forAdmin: boolean) {
+function templateData(event: BookingEmailEvent, b: any, propertyName: string, roomName: string, forAdmin: boolean, property: any) {
   const c = content(event, b);
   const rows = [
     { label: 'Booking ID', value: String(b.id).slice(0, 8).toUpperCase() },
@@ -73,7 +73,18 @@ function templateData(event: BookingEmailEvent, b: any, propertyName: string, ro
   ];
   // A confirmed booking that is still unpaid needs the guest to pay, so its button says so.
   const needsPayment = event === 'booking_confirmed' && !forAdmin && b.payment_status !== 'paid';
+  const address = [property?.address, property?.city, property?.state, property?.zip_code, property?.country]
+    .filter((value) => typeof value === 'string' && value.trim()).map((value: string) => value.trim()).join(', ');
+  const propertyRows = event === 'payment_received' ? [
+    { label: 'Property name', value: propertyName },
+    ...(address ? [{ label: 'Address', value: address }] : []),
+    ...(property?.contact_phone ? [{ label: 'Contact phone', value: property.contact_phone }] : []),
+    ...(property?.contact_email ? [{ label: 'Contact email', value: property.contact_email }] : []),
+    { label: 'Room type', value: roomName },
+    { label: 'Rooms booked', value: String(b.room_count ?? 1) },
+  ] : [];
   return { guestName: b.guest_name, intro: c.intro, extra: c.extra, rows, forAdmin,
+    propertyRows,
     buttonText: needsPayment ? 'Pay Now' : 'View booking',
     bookingUrl: `${SITE_URL}/${forAdmin ? 'admin/bookings' : 'my-bookings'}` };
 }
@@ -106,7 +117,7 @@ export async function sendBookingEmail(admin: any, bookingId: string, event: Boo
     }
 
     const [{ data: property }, { data: room }] = await Promise.all([
-      admin.from('properties').select('name').eq('id', b.property_id).maybeSingle(),
+      admin.from('properties').select('name, address, city, state, zip_code, country, contact_phone, contact_email').eq('id', b.property_id).maybeSingle(),
       admin.from('room_types').select('name').eq('id', b.room_type_id).maybeSingle(),
     ]);
     const propertyName = property?.name ?? 'BapusVilla stay';
@@ -116,7 +127,7 @@ export async function sendBookingEmail(admin: any, bookingId: string, event: Boo
     let guestSuppressed = false;
     const failures: string[] = [];
     try {
-      const result = await sendNotice(event, b, key, b.guest_email, 'guest', templateData(event, b, propertyName, roomName, false));
+      const result = await sendNotice(event, b, key, b.guest_email, 'guest', templateData(event, b, propertyName, roomName, false, property));
       guestSent = result.sent;
       guestSuppressed = 'reason' in result && result.reason === 'recipient_suppressed';
     } catch (error) {
@@ -134,7 +145,7 @@ export async function sendBookingEmail(admin: any, bookingId: string, event: Boo
         for (const profile of admins ?? []) if (profile.email) unique.set(profile.email, profile);
         for (const profile of unique.values()) {
           try {
-            await sendNotice(event, b, key, profile.email, `admin-${profile.id}`, templateData(event, b, propertyName, roomName, true));
+            await sendNotice(event, b, key, profile.email, `admin-${profile.id}`, templateData(event, b, propertyName, roomName, true, property));
           } catch (error) {
             failures.push(error instanceof Error ? error.message : 'Admin email failed');
           }
