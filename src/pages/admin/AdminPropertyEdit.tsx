@@ -173,6 +173,9 @@ export default function AdminPropertyEdit() {
     setIsSubmitting(true);
 
     try {
+      const { data: before } = await supabase.from('properties').select('status, is_published').eq('id', id).maybeSingle();
+      const wasApproved = !!before && (before.is_published || before.status === 'approved');
+
       // Upload new cover image if changed
       let coverImageUrl = formData.coverImagePreview;
       if (formData.coverImage) {
@@ -277,7 +280,13 @@ export default function AdminPropertyEdit() {
         }
       }
 
-      toast({
+      // An owner's price change on an approved listing sends it back to the admin for review.
+      const { data: saved } = await supabase.from('properties').select('status, is_published').eq('id', id).maybeSingle();
+      const sentForReview = wasApproved && saved?.status === 'pending' && !saved.is_published;
+      toast(sentForReview ? {
+        title: 'Sent for admin approval',
+        description: 'Your price changes were saved. The property is hidden from guests until an admin approves the new prices.',
+      } : {
         title: 'Property updated',
         description: 'Your property has been updated successfully!',
       });

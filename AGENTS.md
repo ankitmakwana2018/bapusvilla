@@ -17,3 +17,4 @@
 - Store the owner's pre-commission amount on each booking and show owners only that amount (bookings, dashboard, analytics, reports, owner emails); owner screens must not load or display commission or listed totals.
 - Create booking-request notifications in a database trigger for the property owner and active admins; clients can only read and mark their own as read, so nobody can forge or read another user's alerts.
 - Profile email follows the confirmed sign-in email through a database trigger and is not directly editable, because owner and admin alerts are sent to it.
+- Send a published or approved property back to pending review, in a database trigger on room and date-rate writes, whenever a non-admin changes a price; guests are then only ever charged prices an admin has approved, so price saves must skip unchanged rows.
