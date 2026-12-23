@@ -67,13 +67,17 @@ export const Footer = () => {
           <div className="space-y-4">
             <h4 className="font-serif text-xl font-medium">Contact Us</h4>
             <div className="flex flex-col gap-4">
-              <a href="tel:18001234567" className="flex items-center gap-3 text-accent-foreground/80 hover:text-accent-foreground transition-colors">
+              <a href="tel:+918411031865" className="flex items-center gap-3 text-accent-foreground/80 hover:text-accent-foreground transition-colors">
                 <Phone className="w-5 h-5 flex-shrink-0" />
-                1800-123-4567
+                84110 31865
               </a>
-              <a href="mailto:hello@bapusvilla.com" className="flex items-center gap-3 text-accent-foreground/80 hover:text-accent-foreground transition-colors">
+              <a href="tel:+918160599191" className="flex items-center gap-3 text-accent-foreground/80 hover:text-accent-foreground transition-colors">
+                <Phone className="w-5 h-5 flex-shrink-0" />
+                81605 99191
+              </a>
+              <a href="mailto:info@bapusvilla.com" className="flex items-center gap-3 text-accent-foreground/80 hover:text-accent-foreground transition-colors">
                 <Mail className="w-5 h-5 flex-shrink-0" />
-                hello@bapusvilla.com
+                info@bapusvilla.com
               </a>
             </div>
           </div>
