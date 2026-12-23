@@ -46,7 +46,7 @@ const RoomDatePricing = ({ datePricing, onAdd, onRemove }: RoomDatePricingProps)
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
         <Label className="text-base font-medium">Date-wise Pricing</Label>
         <span className="text-xs text-muted-foreground">Override base price for specific dates</span>
       </div>
@@ -56,8 +56,8 @@ const RoomDatePricing = ({ datePricing, onAdd, onRemove }: RoomDatePricingProps)
         <div className="space-y-2">
           {datePricing.map((dp) => (
             <Card key={dp.id} className="bg-muted/50">
-              <CardContent className="p-3 flex items-center justify-between">
-                <div className="flex items-center gap-4">
+              <CardContent className="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
                   <div>
                     <p className="text-sm font-medium">{dp.label}</p>
                     <p className="text-xs text-muted-foreground">
@@ -85,7 +85,7 @@ const RoomDatePricing = ({ datePricing, onAdd, onRemove }: RoomDatePricingProps)
 
       {/* Add new pricing form */}
       <div className="border rounded-lg p-4 space-y-4 bg-background">
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="space-y-1.5">
             <Label className="text-xs">Start Date</Label>
             <Popover>
@@ -143,7 +143,7 @@ const RoomDatePricing = ({ datePricing, onAdd, onRemove }: RoomDatePricingProps)
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="space-y-1.5">
             <Label className="text-xs">Price (₹)</Label>
             <div className="relative">

@@ -101,7 +101,7 @@ const PropertyBasicInfo = ({ formData, updateFormData }: PropertyBasicInfoProps)
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="city">City *</Label>
                 <Input
@@ -122,7 +122,7 @@ const PropertyBasicInfo = ({ formData, updateFormData }: PropertyBasicInfoProps)
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="country">Country *</Label>
                 <div className="relative">
@@ -173,7 +173,7 @@ const PropertyBasicInfo = ({ formData, updateFormData }: PropertyBasicInfoProps)
           </h3>
           
           <div className="grid gap-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="contactEmail">Contact Email</Label>
                 <div className="relative">

@@ -5,7 +5,7 @@ import logo from '@/assets/logo.png';
 export const Footer = () => {
   return (
     <footer className="bg-accent text-accent-foreground">
-      <div className="container mx-auto px-4 py-16">
+      <div className="container mx-auto px-4 py-12 sm:py-16">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12">
           {/* Brand */}
           <div className="space-y-4">
@@ -97,10 +97,10 @@ export const Footer = () => {
 
         {/* Bottom Bar */}
         <div className="mt-16 pt-8 border-t border-accent-foreground/20 flex flex-col md:flex-row items-center justify-between gap-4">
-          <p className="text-accent-foreground/60 text-sm">
+          <p className="text-accent-foreground/60 text-sm text-center md:text-left">
             © {new Date().getFullYear()} BapusVilla. All rights reserved.
           </p>
-          <div className="flex items-center gap-6 text-sm text-accent-foreground/60">
+          <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3 sm:gap-6 text-sm text-accent-foreground/60 text-center">
             <Link to="/privacy" className="hover:text-accent-foreground transition-colors">Privacy Policy</Link>
             <Link to="/terms" className="hover:text-accent-foreground transition-colors">Terms & Conditions</Link>
             <Link to="/cancellation-refund" className="hover:text-accent-foreground transition-colors">Cancellation & Refund</Link>

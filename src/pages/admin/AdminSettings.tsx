@@ -61,7 +61,7 @@ export default function AdminSettings() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-4">
             <div>
               <Label htmlFor="emailNotifications" className="font-medium">
                 Email Notifications
@@ -81,7 +81,7 @@ export default function AdminSettings() {
 
           <Separator />
 
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-4">
             <div>
               <Label htmlFor="bookingAlerts" className="font-medium">
                 Booking Alerts
@@ -101,7 +101,7 @@ export default function AdminSettings() {
 
           <Separator />
 
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-4">
             <div>
               <Label htmlFor="smsNotifications" className="font-medium">
                 SMS Notifications
@@ -133,7 +133,7 @@ export default function AdminSettings() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-4">
             <div>
               <Label htmlFor="autoApprove" className="font-medium">
                 Auto-Approve Bookings
@@ -153,7 +153,7 @@ export default function AdminSettings() {
 
           <Separator />
 
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-4">
             <div>
               <Label htmlFor="paymentUpfront" className="font-medium">
                 Require Payment Upfront
@@ -205,7 +205,7 @@ export default function AdminSettings() {
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="currency">Currency</Label>
                 <Input

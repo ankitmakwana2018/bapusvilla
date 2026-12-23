@@ -162,7 +162,7 @@ export default function AdminCalendar() {
         <CardContent className="pt-6">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <Select value={selectedProperty} onValueChange={setSelectedProperty}>
-              <SelectTrigger className="w-[300px]">
+              <SelectTrigger className="w-full sm:w-[300px]">
                 <Hotel className="w-4 h-4 mr-2" />
                 <SelectValue placeholder="Select a property" />
               </SelectTrigger>
@@ -175,7 +175,7 @@ export default function AdminCalendar() {
               </SelectContent>
             </Select>
 
-            <div className="flex items-center gap-4">
+            <div className="flex w-full sm:w-auto items-center justify-between gap-2 sm:gap-4">
               <Button
                 variant="outline"
                 size="icon"
@@ -183,7 +183,7 @@ export default function AdminCalendar() {
               >
                 <ChevronLeft className="w-4 h-4" />
               </Button>
-              <span className="font-serif text-xl font-medium min-w-[180px] text-center">
+              <span className="min-w-0 sm:min-w-[180px] flex-1 sm:flex-none text-center font-serif text-base sm:text-xl font-medium">
                 {format(currentMonth, 'MMMM yyyy')}
               </span>
               <Button

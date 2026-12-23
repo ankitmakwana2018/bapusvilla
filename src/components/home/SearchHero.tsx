@@ -56,7 +56,7 @@ export const SearchHero = () => {
 
           {/* Search Form */}
           <div className="glass-card rounded-2xl p-4 md:p-6 max-w-5xl mx-auto animate-fade-in-up animation-delay-400">
-            <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
               {/* Destination */}
               <div className="md:col-span-2 space-y-2">
                 <label className="text-label text-muted-foreground text-left block">Where to?</label>
@@ -101,7 +101,7 @@ export const SearchHero = () => {
               </div>
 
               {/* Search Button */}
-              <div className="flex items-end">
+              <div className="flex items-end md:col-span-2 lg:col-span-1">
                 <Button 
                   variant="default" 
                   size="lg" 

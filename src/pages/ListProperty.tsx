@@ -251,7 +251,7 @@ const ListProperty = () => {
         <div className="mb-8">
           <div className="flex items-center justify-between">
             {steps.map((step, index) => (
-              <div key={step.number} className="flex items-center">
+              <div key={step.number} className="flex min-w-0 items-center">
                 <button
                   onClick={() => goToStep(step.number)}
                   disabled={step.number > currentStep + 1}
@@ -262,7 +262,7 @@ const ListProperty = () => {
                   }`}
                 >
                   <div
-                    className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-medium transition-colors ${
+                    className={`w-10 h-10 shrink-0 rounded-full flex items-center justify-center text-sm font-medium transition-colors ${
                       step.number < currentStep
                         ? 'bg-primary text-primary-foreground'
                         : step.number === currentStep
@@ -282,7 +282,7 @@ const ListProperty = () => {
                 </button>
                 {index < steps.length - 1 && (
                   <div
-                    className={`w-12 sm:w-24 h-0.5 mx-2 ${
+                    className={`w-4 sm:w-24 h-0.5 mx-1 sm:mx-2 ${
                       step.number < currentStep ? 'bg-primary' : 'bg-muted'
                     }`}
                   />
@@ -293,7 +293,7 @@ const ListProperty = () => {
         </div>
 
         {/* Form Content */}
-        <div className="bg-card border rounded-xl p-6 md:p-8 shadow-lg">
+        <div className="bg-card border rounded-xl p-4 sm:p-6 md:p-8 shadow-lg">
           {currentStep === 1 && (
             <PropertyBasicInfo formData={formData} updateFormData={updateFormData} />
           )}

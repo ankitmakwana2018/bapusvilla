@@ -27,7 +27,11 @@ const navItems = [
   { href: '/account', icon: UserCog, label: 'Account Settings' },
 ];
 
-export function AdminSidebar() {
+interface AdminSidebarProps {
+  onNavigate?: () => void;
+}
+
+export function AdminSidebar({ onNavigate }: AdminSidebarProps) {
   const location = useLocation();
   const { signOut, user } = useAuth();
 
@@ -39,10 +43,10 @@ export function AdminSidebar() {
   };
 
   return (
-    <div className="w-64 bg-card border-r border-border min-h-screen flex flex-col">
+    <div className="flex h-full w-full flex-col bg-card">
       {/* Logo */}
       <div className="p-6 border-b border-border">
-        <Link to="/admin" className="flex items-center gap-2">
+        <Link to="/admin" onClick={onNavigate} className="flex items-center gap-2">
           <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
             <Hotel className="w-5 h-5 text-primary-foreground" />
           </div>
@@ -53,9 +57,9 @@ export function AdminSidebar() {
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 p-4 space-y-1">
+      <nav className="flex-1 overflow-y-auto p-4 space-y-1">
         {navItems.map(({ href, icon: Icon, label, exact }) => (
-          <Link key={href} to={href}>
+          <Link key={href} to={href} onClick={onNavigate}>
             <Button
               variant={isActive(href, exact) ? 'secondary' : 'ghost'}
               className={cn(
@@ -83,7 +87,7 @@ export function AdminSidebar() {
         <Button 
           variant="ghost" 
           className="w-full justify-start gap-3 text-destructive hover:text-destructive hover:bg-destructive/10"
-          onClick={() => signOut()}
+          onClick={() => { onNavigate?.(); signOut(); }}
         >
           <LogOut className="w-4 h-4" />
           Sign Out

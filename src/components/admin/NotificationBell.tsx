@@ -66,14 +66,14 @@ export function NotificationBell() {
           )}
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-96 p-0">
+      <PopoverContent align="end" className="w-[min(24rem,calc(100vw-1rem))] p-0">
         <div className="flex items-center justify-between px-4 py-3 border-b">
           <p className="font-medium">Notifications</p>
           {unread > 0 && (
             <Button variant="ghost" size="sm" disabled={markRead.isPending} onClick={() => markRead.mutate(undefined)}>Mark all as read</Button>
           )}
         </div>
-        <div className="max-h-96 overflow-y-auto">
+        <div className="max-h-[70vh] overflow-y-auto">
           {items.length === 0 ? (
             <p className="px-4 py-8 text-sm text-center text-muted-foreground">No notifications yet. {isAdmin ? 'Booking requests and properties returning to review' : 'New booking requests'} will appear here.</p>
           ) : items.map(item => (

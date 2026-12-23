@@ -145,7 +145,7 @@ export default function AdminDashboard() {
   return (
     <div className="space-y-8">
       {/* Header */}
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="heading-section text-foreground">Dashboard</h1>
           <p className="text-muted-foreground mt-1">
@@ -161,7 +161,7 @@ export default function AdminDashboard() {
       </div>
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         {statCards.map((stat, index) => (
           <Card key={index} className="hover-lift">
             <CardHeader className="flex flex-row items-center justify-between pb-2">
@@ -193,7 +193,7 @@ export default function AdminDashboard() {
 
       {/* Recent Bookings */}
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
+        <CardHeader className="flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
             <CardTitle className="font-serif">Recent Bookings</CardTitle>
             <CardDescription>Latest booking requests across properties</CardDescription>
@@ -214,7 +214,7 @@ export default function AdminDashboard() {
           ) : (
             <div className="space-y-4">
               {recentBookings.map(booking => (
-                <div key={booking.id} className="flex items-center justify-between p-4 rounded-lg bg-muted/50">
+                <div key={booking.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-lg bg-muted/50">
                   <div>
                     <p className="font-medium text-foreground">{booking.guest_name}</p>
                     <p className="text-sm text-muted-foreground">{booking.property_name}</p>

@@ -365,12 +365,12 @@ export default function AdminPropertyEdit() {
         </CardHeader>
         <CardContent>
           {/* Progress Steps */}
-          <div className="flex justify-between mb-8">
+          <div className="flex justify-between gap-1 mb-8 overflow-x-auto">
             {STEPS.map((step) => (
               <button
                 key={step.id}
                 onClick={() => setCurrentStep(step.id)}
-                className={`flex-1 text-center pb-4 border-b-2 transition-colors ${
+                className={`flex-1 min-w-[88px] text-center pb-4 border-b-2 transition-colors ${
                   currentStep >= step.id
                     ? 'border-primary text-primary'
                     : 'border-border text-muted-foreground'

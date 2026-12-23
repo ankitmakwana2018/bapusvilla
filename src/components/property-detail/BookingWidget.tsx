@@ -113,7 +113,7 @@ export const BookingWidget = ({ property, selectedRoom, priceRules = [] }: Booki
   };
 
   return (
-    <div className="sticky top-28 bg-card rounded-2xl border border-border shadow-elevated p-6 space-y-6">
+    <div className="lg:sticky lg:top-28 bg-card rounded-2xl border border-border shadow-elevated p-6 space-y-6">
       {/* Price */}
       <div className="flex items-baseline gap-2">
         <span className="text-3xl font-serif font-semibold text-primary">

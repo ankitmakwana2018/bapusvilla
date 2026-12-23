@@ -62,14 +62,14 @@ export const RoomCard = ({ room, onSelect }: RoomCardProps) => {
           </div>
 
           {/* Price & Action */}
-          <div className="flex items-end justify-between mt-6 pt-4 border-t border-border">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mt-6 pt-4 border-t border-border">
             <div>
               <span className="text-2xl font-serif font-semibold text-primary">
                 ₹{room.price.toLocaleString()}
               </span>
               <span className="text-muted-foreground">/night</span>
             </div>
-            <Button onClick={() => onSelect(room)} className="px-8">
+            <Button onClick={() => onSelect(room)} className="w-full sm:w-auto px-8">
               Select Room
             </Button>
           </div>

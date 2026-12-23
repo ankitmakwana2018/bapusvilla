@@ -137,12 +137,12 @@ const Rooms = () => {
           <div className="container mx-auto px-4">
             <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
               {/* Category Tabs */}
-              <div className="flex items-center gap-2 overflow-x-auto pb-2 md:pb-0">
+              <div className="flex w-full md:w-auto min-w-0 max-w-full items-center gap-2 overflow-x-auto pb-2 md:pb-0">
                 {categories.map((cat) => (
                   <button
                     key={cat.value}
                     onClick={() => setSelectedCategory(cat.value)}
-                    className={`px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-all ${
+                    className={`shrink-0 px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-all ${
                       selectedCategory === cat.value
                         ? 'bg-primary text-primary-foreground'
                         : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
@@ -179,7 +179,7 @@ const Rooms = () => {
                         type="number"
                         value={priceRange[0]}
                         onChange={(e) => setPriceRange([Number(e.target.value), priceRange[1]])}
-                        className="w-full h-10 px-3 rounded-lg bg-background border border-input"
+                        className="w-full min-w-0 h-10 px-3 rounded-lg bg-background border border-input"
                         placeholder="Min"
                       />
                       <span className="text-muted-foreground">to</span>
@@ -187,7 +187,7 @@ const Rooms = () => {
                         type="number"
                         value={priceRange[1]}
                         onChange={(e) => setPriceRange([priceRange[0], Number(e.target.value)])}
-                        className="w-full h-10 px-3 rounded-lg bg-background border border-input"
+                        className="w-full min-w-0 h-10 px-3 rounded-lg bg-background border border-input"
                         placeholder="Max"
                       />
                     </div>

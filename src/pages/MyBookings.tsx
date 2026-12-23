@@ -397,7 +397,7 @@ const MyBookings = () => {
 
 
                         {booking.status === 'pending' && (
-                          <div className="flex items-center gap-3">
+                          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
                             <p className="text-sm text-muted-foreground italic">
                               Awaiting confirmation
                             </p>

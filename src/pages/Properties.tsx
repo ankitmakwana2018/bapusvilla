@@ -113,23 +113,23 @@ const Properties = () => {
         {/* Filters */}
         <section className="py-6 border-b border-border sticky top-20 bg-background/95 backdrop-blur-md z-40">
           <div className="container mx-auto px-4">
-            <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
               {/* Search */}
               <input
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search by name or location..."
-                className="w-full md:w-80 h-10 px-4 rounded-lg bg-background border border-input focus:border-primary outline-none"
+                className="w-full lg:w-80 h-10 px-4 rounded-lg bg-background border border-input focus:border-primary outline-none"
               />
               
               {/* Type Tabs */}
-              <div className="flex items-center gap-2 overflow-x-auto pb-2 md:pb-0 w-full md:w-auto min-w-0">
+              <div className="flex items-center gap-2 overflow-x-auto pb-2 lg:pb-0 w-full lg:w-auto min-w-0 max-w-full">
                 {propertyTypes.slice(0, 5).map((type) => (
                   <button
                     key={type.value}
                     onClick={() => setSelectedType(type.value)}
-                    className={`px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-all ${
+                    className={`shrink-0 px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-all ${
                       selectedType === type.value
                         ? 'bg-primary text-primary-foreground'
                         : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
@@ -148,13 +148,13 @@ const Properties = () => {
 
             {showFilters && (
               <div className="mt-6 p-6 rounded-xl bg-card border border-border">
-                <div className="flex items-center gap-4">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
                   <span className="text-sm font-medium">Price Range:</span>
                   <input
                     type="number"
                     value={priceRange[0]}
                     onChange={(e) => setPriceRange([Number(e.target.value), priceRange[1]])}
-                    className="w-24 h-9 px-3 rounded-lg border border-input"
+                    className="w-full sm:w-24 h-9 px-3 rounded-lg border border-input"
                     placeholder="Min"
                   />
                   <span>to</span>
@@ -162,7 +162,7 @@ const Properties = () => {
                     type="number"
                     value={priceRange[1]}
                     onChange={(e) => setPriceRange([priceRange[0], Number(e.target.value)])}
-                    className="w-24 h-9 px-3 rounded-lg border border-input"
+                    className="w-full sm:w-24 h-9 px-3 rounded-lg border border-input"
                     placeholder="Max"
                   />
                 </div>

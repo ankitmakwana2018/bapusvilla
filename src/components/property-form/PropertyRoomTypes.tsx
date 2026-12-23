@@ -251,7 +251,7 @@ const PropertyRoomTypes = ({
             Add Room Type
           </Button>
         </DialogTrigger>
-        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+        <DialogContent className="w-[calc(100vw-1rem)] max-w-lg max-h-[90dvh] overflow-y-auto p-4 sm:p-6">
           <DialogHeader>
             <DialogTitle>
               {editingRoom ? 'Edit Room Type' : 'Add New Room Type'}
@@ -320,7 +320,7 @@ const PropertyRoomTypes = ({
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="basePrice">Price per Night (₹) *</Label>
                 <div className="relative">
@@ -359,7 +359,7 @@ const PropertyRoomTypes = ({
               <p className="text-xs text-muted-foreground">One extra guest allowed above included capacity. ₹0 means no extra charge.</p>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="bedType">Bed Type *</Label>
                 <Select

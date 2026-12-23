@@ -1,3 +1,8 @@
+# Responsive layouts
+- [x] Audit public, account, host, and admin pages at phone, tablet, and desktop widths.
+- [x] Fix mobile navigation, overflowing filters, cramped search fields, host steps, and admin navigation.
+- [x] Verify layouts and interactions in the running app at 280, 320, 375, 768, 1024, 1280, and 1920px widths.
+
 # Public property catalog
 - [x] Remove sample listing cards and sample detail/room fallbacks from public pages.
 - [x] Verify real property navigation, sample links, and empty/error catalogs on mobile.

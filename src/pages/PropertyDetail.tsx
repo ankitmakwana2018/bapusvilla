@@ -205,7 +205,7 @@ const PropertyDetail = () => {
         {/* Breadcrumb & Actions */}
         <section className="py-4 bg-secondary/30">
           <div className="container mx-auto px-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-4">
                 <Link 
                   to="/properties" 

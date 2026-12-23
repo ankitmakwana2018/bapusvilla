@@ -44,17 +44,17 @@ export const Header = () => {
       className={cn(
         'fixed top-0 left-0 right-0 z-50 transition-all duration-500',
         isScrolled
-          ? 'bg-background/95 backdrop-blur-md shadow-soft py-3'
-          : 'bg-transparent py-6'
+          ? 'bg-background/95 backdrop-blur-md shadow-soft py-2 sm:py-3'
+          : 'bg-transparent py-4 sm:py-6'
       )}
     >
       <div className="container mx-auto px-4 flex items-center justify-between">
         {/* Logo */}
-        <Link to="/" className="flex items-center gap-3">
-          <img src={logo} alt="BapusVilla" className="h-20 w-auto" />
+        <Link to="/" className="flex min-w-0 items-center gap-2 sm:gap-3">
+          <img src={logo} alt="BapusVilla" className="h-14 sm:h-16 md:h-20 w-auto shrink-0" />
           <div className="flex flex-col">
             <span className={cn(
-              "font-playfair text-2xl md:text-3xl font-bold tracking-wide transition-colors duration-300",
+              "font-playfair text-xl sm:text-2xl md:text-3xl font-bold tracking-wide transition-colors duration-300",
               isScrolled ? "text-foreground" : "text-black"
             )}>
               Bapus<span className={cn(
@@ -202,7 +202,7 @@ export const Header = () => {
           onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
           className={cn(
             // Always dark on a light chip, so the menu stays visible on light pages and over photos.
-            'lg:hidden p-2 rounded-lg transition-colors text-foreground bg-background/80 hover:bg-muted'
+            'lg:hidden h-11 w-11 shrink-0 rounded-lg transition-colors text-foreground bg-background/90 hover:bg-muted inline-flex items-center justify-center'
           )}
           aria-label={isMobileMenuOpen ? 'Close menu' : 'Open menu'}
         >
@@ -213,8 +213,8 @@ export const Header = () => {
       {/* Mobile Menu */}
       <div
         className={cn(
-          'lg:hidden absolute top-full left-0 right-0 bg-background/98 backdrop-blur-lg shadow-elevated transition-all duration-300 overflow-hidden',
-          isMobileMenuOpen ? 'max-h-screen opacity-100' : 'max-h-0 opacity-0'
+          'lg:hidden absolute top-full left-0 right-0 bg-background shadow-elevated transition-all duration-300',
+          isMobileMenuOpen ? 'max-h-[calc(100dvh-5rem)] overflow-y-auto opacity-100' : 'max-h-0 overflow-hidden opacity-0 pointer-events-none'
         )}
       >
         <nav className="container mx-auto px-4 py-6 flex flex-col gap-4">
