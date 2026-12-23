@@ -2,7 +2,8 @@ import { mealLines, readMealOptions } from '@/lib/mealPricing';
 import { MealSelection } from '@/components/property-detail/MealSelection';
 import { MealBreakdown } from '@/components/property-detail/MealBreakdown';
 import { useState, useEffect } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { signInPath } from '@/lib/authRedirect';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { Button } from '@/components/ui/button';
@@ -40,6 +41,7 @@ interface Property {
 const Booking = () => {
   const { toast } = useToast();
   const navigate = useNavigate();
+  const location = useLocation();
   const { user, loading: authLoading } = useAuth();
   const [searchParams] = useSearchParams();
   
@@ -82,12 +84,11 @@ const Booking = () => {
     if (!authLoading && !user) {
       toast({
         title: 'Please sign in',
-        description: 'You need to be logged in to make a booking.',
-        variant: 'destructive',
+        description: 'Sign in or create an account to continue your booking.',
       });
-      navigate('/auth');
+      navigate(signInPath(location.pathname + location.search), { replace: true });
     }
-  }, [user, authLoading, navigate, toast]);
+  }, [user, authLoading, navigate, toast, location.pathname, location.search]);
 
   // Fetch property and room data
   useEffect(() => {
@@ -406,7 +407,7 @@ const Booking = () => {
                         aria-label="Check In"
                         value={formData.checkIn}
                         onChange={(e) => setFormData({ ...formData, checkIn: e.target.value })}
-                        min={new Date().toISOString().split('T')[0]}
+                        min={format(new Date(), 'yyyy-MM-dd')}
                         className="w-full h-12 pl-11 pr-4 rounded-lg bg-background border border-input focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all outline-none"
                       />
                     </div>
@@ -420,7 +421,7 @@ const Booking = () => {
                         aria-label="Check Out"
                         value={formData.checkOut}
                         onChange={(e) => setFormData({ ...formData, checkOut: e.target.value })}
-                        min={formData.checkIn || new Date().toISOString().split('T')[0]}
+                        min={formData.checkIn || format(new Date(), 'yyyy-MM-dd')}
                         className="w-full h-12 pl-11 pr-4 rounded-lg bg-background border border-input focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all outline-none"
                       />
                     </div>
@@ -597,6 +598,7 @@ const Booking = () => {
                       <input
                         type="text"
                         aria-label="Last Name"
+                        required
                         value={formData.lastName}
                         onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
                         className="w-full h-12 px-4 rounded-lg bg-background border border-input focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all outline-none"

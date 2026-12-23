@@ -10,6 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
 import { Building2, User, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { z } from 'zod';
+import { safeRedirectPath, signInPath } from '@/lib/authRedirect';
 
 const emailSchema = z.string().email('Please enter a valid email address');
 const passwordSchema = z.string().min(6, 'Password must be at least 6 characters');
@@ -18,6 +19,8 @@ const nameSchema = z.string().min(2, 'Name must be at least 2 characters');
 const Auth = () => {
   const [searchParams] = useSearchParams();
   const isOwner = searchParams.get('type') === 'owner';
+  // Guests sent here from a booking return to it, with their selection, after signing in.
+  const returnTo = safeRedirectPath(searchParams.get('redirect'), isOwner ? '/list-property' : '/');
   
   const [activeTab, setActiveTab] = useState<'login' | 'signup'>('login');
   const [email, setEmail] = useState('');
@@ -33,13 +36,9 @@ const Auth = () => {
 
   useEffect(() => {
     if (user) {
-      if (isOwner) {
-        navigate('/list-property');
-      } else {
-        navigate('/');
-      }
+      navigate(returnTo, { replace: true });
     }
-  }, [user, navigate, isOwner]);
+  }, [user, navigate, returnTo]);
 
   const handleForgotPassword = async () => {
     const emailResult = emailSchema.safeParse(email);
@@ -108,7 +107,7 @@ const Auth = () => {
           });
         }
       } else {
-        const { error } = await signUp(email, password, fullName);
+        const { error } = await signUp(email, password, fullName, returnTo === '/' ? undefined : signInPath(returnTo));
         if (error) {
           if (error.message.includes('already registered')) {
             toast({

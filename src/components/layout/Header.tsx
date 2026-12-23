@@ -201,9 +201,10 @@ export const Header = () => {
         <button
           onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
           className={cn(
-            'lg:hidden p-2 rounded-lg transition-colors',
-            isScrolled ? 'text-foreground hover:bg-muted' : 'text-primary-foreground hover:bg-primary-foreground/10'
+            // Always dark on a light chip, so the menu stays visible on light pages and over photos.
+            'lg:hidden p-2 rounded-lg transition-colors text-foreground bg-background/80 hover:bg-muted'
           )}
+          aria-label={isMobileMenuOpen ? 'Close menu' : 'Open menu'}
         >
           {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
         </button>

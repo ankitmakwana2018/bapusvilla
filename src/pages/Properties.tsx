@@ -132,7 +132,7 @@ const Properties = () => {
               />
               
               {/* Type Tabs */}
-              <div className="flex items-center gap-2 overflow-x-auto pb-2 md:pb-0">
+              <div className="flex items-center gap-2 overflow-x-auto pb-2 md:pb-0 w-full md:w-auto min-w-0">
                 {propertyTypes.slice(0, 5).map((type) => (
                   <button
                     key={type.value}

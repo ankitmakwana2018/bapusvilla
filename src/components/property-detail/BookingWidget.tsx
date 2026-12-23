@@ -14,6 +14,7 @@ import { toast } from 'sonner';
 import { stayTotal, type PriceRule } from '@/lib/roomPricing';
 import { allocateGuests, extraBedTotal, requiredRooms } from '@/lib/guestPricing';
 import { ExtraRoomDialog } from './ExtraRoomDialog';
+import { signInPath } from '@/lib/authRedirect';
 
 interface BookingWidgetProps {
   property: Property;
@@ -91,16 +92,6 @@ export const BookingWidget = ({ property, selectedRoom, priceRules = [] }: Booki
       return;
     }
     if (nights <= 0) { toast.error('Check-out must be after check-in'); return; }
-    if (!user) {
-      toast('Please sign in to continue booking', {
-        action: {
-          label: 'Sign In',
-          onClick: () => navigate('/auth'),
-        },
-      });
-      return;
-    }
-
     // Navigate to booking confirmation
     const params = new URLSearchParams({
       property: property.slug,
@@ -111,7 +102,14 @@ export const BookingWidget = ({ property, selectedRoom, priceRules = [] }: Booki
       rooms: roomCount.toString(),
       meals: meals.map(line => line.meal).join(','),
     });
-    navigate(`/booking?${params.toString()}`);
+    const bookingPath = `/booking?${params.toString()}`;
+    if (!user) {
+      // Signed-out guests sign in first and come straight back to this booking.
+      toast('Please sign in to continue your booking');
+      navigate(signInPath(bookingPath));
+      return;
+    }
+    navigate(bookingPath);
   };
 
   return (
