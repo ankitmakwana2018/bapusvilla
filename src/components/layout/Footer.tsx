@@ -17,10 +17,22 @@ export const Footer = () => {
               and unique stays across 50+ destinations.
             </p>
             <div className="flex items-center gap-4 pt-4">
-              <a href="#" className="p-2 rounded-full bg-accent-foreground/10 hover:bg-accent-foreground/20 transition-colors">
+              <a
+                href="https://www.instagram.com/bapusvilla/"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="BapusVilla on Instagram"
+                className="p-2 rounded-full bg-accent-foreground/10 hover:bg-accent-foreground/20 transition-colors"
+              >
                 <Instagram className="w-5 h-5" />
               </a>
-              <a href="#" className="p-2 rounded-full bg-accent-foreground/10 hover:bg-accent-foreground/20 transition-colors">
+              <a
+                href="https://www.facebook.com/bapusvilla/about/"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="BapusVilla on Facebook"
+                className="p-2 rounded-full bg-accent-foreground/10 hover:bg-accent-foreground/20 transition-colors"
+              >
                 <Facebook className="w-5 h-5" />
               </a>
               <a href="#" className="p-2 rounded-full bg-accent-foreground/10 hover:bg-accent-foreground/20 transition-colors">
