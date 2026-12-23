@@ -13,7 +13,12 @@ interface NotificationRow {
   id: string;
   read_at: string | null;
   created_at: string;
-  bookings: { id: string; guest_name: string; check_in: string; check_out: string; status: string; properties: { name: string } | null } | null;
+  booking_id: string;
+  guest_name: string;
+  check_in: string;
+  check_out: string;
+  status: string;
+  property_name: string;
 }
 
 const day = (value: string) => format(new Date(`${value}T00:00:00`), 'MMM d, yyyy');
@@ -31,9 +36,8 @@ export function NotificationBell() {
     refetchInterval: 60_000,
     queryFn: async () => {
       const [list, unread] = await Promise.all([
-        supabase.from('notifications')
-          .select('id, read_at, created_at, bookings!inner(id, guest_name, check_in, check_out, status, properties!inner(name))')
-          .eq('user_id', user!.id)
+        // Booking details come from a function that shows each person only their own alerts.
+        supabase.rpc('my_notifications')
           .order('created_at', { ascending: false }).order('id', { ascending: false }).limit(20),
         supabase.from('notifications').select('id', { count: 'exact', head: true }).eq('user_id', user!.id).is('read_at', null),
       ]);
@@ -78,7 +82,7 @@ export function NotificationBell() {
         <div className="max-h-96 overflow-y-auto">
           {items.length === 0 ? (
             <p className="px-4 py-8 text-sm text-center text-muted-foreground">No notifications yet. New booking requests will appear here.</p>
-          ) : items.map(item => item.bookings && (
+          ) : items.map(item => (
             <button
               key={item.id}
               type="button"
@@ -87,11 +91,11 @@ export function NotificationBell() {
             >
               <div className="flex items-center justify-between gap-2">
                 <p className="text-sm font-medium">New booking request</p>
-                <Badge variant={item.bookings.status === 'cancelled' ? 'destructive' : item.bookings.status === 'pending' ? 'secondary' : 'default'}>{item.bookings.status}</Badge>
+                <Badge variant={item.status === 'cancelled' ? 'destructive' : item.status === 'pending' ? 'secondary' : 'default'}>{item.status}</Badge>
               </div>
-              <p className="text-sm mt-1">{item.bookings.properties?.name} · {item.bookings.guest_name}</p>
+              <p className="text-sm mt-1">{item.property_name} · {item.guest_name}</p>
               <p className="text-xs text-muted-foreground mt-1">
-                #{item.bookings.id.slice(0, 8).toUpperCase()} · {day(item.bookings.check_in)} to {day(item.bookings.check_out)}
+                #{item.booking_id.slice(0, 8).toUpperCase()} · {day(item.check_in)} to {day(item.check_out)}
               </p>
               <p className="text-xs text-muted-foreground">{format(new Date(item.created_at), 'MMM d, h:mm a')}</p>
             </button>

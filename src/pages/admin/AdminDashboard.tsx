@@ -58,24 +58,11 @@ export default function AdminDashboard() {
         const { count: propertiesCount } = await propertiesQuery;
 
         // Fetch bookings with property info
-        let bookingsQuery = supabase
-          .from('bookings')
-          .select(`
-            id,
-            guest_name,
-            check_in,
-            status,
-            total_amount,
-            owner_amount,
-            properties!inner(name, owner_id)
-          `)
-          .order('created_at', { ascending: false });
-
-        if (!isAdmin) {
-          bookingsQuery = bookingsQuery.eq('properties.owner_id', user.id);
-        }
-
-        const { data: bookings } = await bookingsQuery;
+        // Owners read only their own properties' bookings and base amounts.
+        const { data: bookingRows } = isAdmin
+          ? await supabase.from('bookings').select('id, guest_name, check_in, status, total_amount, owner_amount, properties!inner(name)').order('created_at', { ascending: false })
+          : await supabase.rpc('owner_bookings').order('created_at', { ascending: false });
+        const bookings = (bookingRows || []) as any[];
 
         const totalBookings = bookings?.length || 0;
         const pendingBookings = bookings?.filter(b => b.status === 'pending').length || 0;
@@ -94,7 +81,7 @@ export default function AdminDashboard() {
         const recent = (bookings || []).slice(0, 5).map(b => ({
           id: b.id,
           guest_name: b.guest_name,
-          property_name: (b.properties as any)?.name || 'Unknown',
+          property_name: b.properties?.name || b.property_name || 'Unknown',
           check_in: b.check_in,
           status: b.status,
           total_amount: Number(isAdmin ? b.total_amount : b.owner_amount)

@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button';
 import { Star, MapPin, Heart, SlidersHorizontal } from 'lucide-react';
 import { propertyTypes, properties as staticProperties, searchProperties as searchStaticProperties } from '@/data/properties';
 import { supabase } from '@/integrations/supabase/client';
-import { listedPrice } from '@/lib/commission';
 
 interface DbProperty {
   id: string;
@@ -17,8 +16,7 @@ interface DbProperty {
   cover_image: string | null;
   rating: number | null;
   review_count: number | null;
-  commission_percentage: number;
-  room_types: { base_price: number }[];
+  price_from: number;
 }
 
 const Properties = () => {
@@ -46,15 +44,17 @@ const Properties = () => {
             property_type,
             cover_image,
             rating,
-            review_count,
-            commission_percentage,
-            room_types(base_price)
+            review_count
           `)
           .eq('is_published', true)
           .order('created_at', { ascending: false });
 
         if (error) throw error;
-        setDbProperties(data || []);
+        // Listed prices (commission already included) come from the server; the parts are never sent to visitors.
+        const { data: prices, error: priceError } = await supabase.rpc('listed_property_prices');
+        if (priceError) throw priceError;
+        const priceFrom = new Map((prices || []).map(p => [p.property_id, Number(p.price_from)]));
+        setDbProperties((data || []).map(p => ({ ...p, price_from: priceFrom.get(p.id) ?? 0 })));
       } catch (error) {
         console.error('Error fetching properties:', error);
       } finally {
@@ -76,7 +76,7 @@ const Properties = () => {
       image: p.cover_image || '/placeholder.svg',
       rating: p.rating || 0,
       reviewCount: p.review_count || 0,
-      priceFrom: listedPrice(p.room_types?.[0]?.base_price || 0, p.commission_percentage)
+      priceFrom: p.price_from
     })),
     ...staticProperties.map(p => ({
       id: p.id,

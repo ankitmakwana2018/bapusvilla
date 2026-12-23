@@ -41,6 +41,6 @@ Deno.serve(async (req) => {
     return json({ sent: result.sent, skipped: result.skipped === true });
   } catch (error) {
     console.error('send-booking-email error:', error);
-    return json({ error: error instanceof Error ? error.message : 'Unexpected error' }, 500);
+    return json({ error: 'Something went wrong. Please try again.' }, 500);
   }
 });

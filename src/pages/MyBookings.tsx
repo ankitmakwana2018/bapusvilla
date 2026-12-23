@@ -113,66 +113,15 @@ const MyBookings = () => {
 
     try {
       // First fetch bookings with property and room info
-      const { data, error } = await supabase
-        .from('bookings')
-        .select(`
-          id,
-          property_id,
-          room_type_id,
-          check_in,
-          check_out,
-          guests_count,
-          room_count,
-          guest_allocation,
-          extra_bed_total,
-          meal_details,
-          meal_total,
-          total_amount,
-          subtotal_amount,
-          tax_amount,
-          original_total_amount,
-          discount_amount,
-          refund_percentage,
-          refund_amount,
-          refund_status,
-          status,
-          payment_status,
-          guest_name,
-          guest_email,
-          guest_phone,
-          special_requests,
-          created_at,
-          properties!inner(name, city, address, country, state, zip_code, latitude, longitude, owner_id, google_map_link, contact_email, contact_phone),
-          room_types!inner(name)
-        `)
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: false });
+      // Guests read their bookings through a function that leaves out the owner's price and commission,
+      // and returns the property's address and contact only once the booking is paid.
+      const { data, error } = await supabase.rpc('my_bookings').order('created_at', { ascending: false });
 
       if (error) throw error;
 
-      // Get unique owner IDs to fetch their profiles
-      const ownerIds = [...new Set((data || []).map(b => (b.properties as any)?.owner_id).filter(Boolean))];
-      
-      let ownerProfiles: Record<string, { email: string; phone: string | null }> = {};
-      
-      if (ownerIds.length > 0) {
-        const { data: profiles } = await supabase
-          .from('profiles')
-          .select('id, email, phone')
-          .in('id', ownerIds);
-        
-        if (profiles) {
-          profiles.forEach(p => {
-            ownerProfiles[p.id] = { email: p.email, phone: p.phone };
-          });
-        }
-      }
-
       const formattedBookings = (data || []).map(b => {
-        const property = b.properties as any;
-        const ownerId = property?.owner_id;
-        const ownerProfile = ownerId ? ownerProfiles[ownerId] : null;
-        
+        const property = b.property as any;
+
         return {
           id: b.id,
           property_id: b.property_id,
@@ -183,7 +132,7 @@ const MyBookings = () => {
           room_count: b.room_count,
           guest_allocation: b.guest_allocation,
           extra_bed_total: Number(b.extra_bed_total),
-          meal_details: b.meal_details,
+          meal_details: b.meal_details as any,
           meal_total: Number(b.meal_total),
           total_amount: Number(b.total_amount),
           subtotal_amount: Number(b.subtotal_amount),
@@ -211,9 +160,9 @@ const MyBookings = () => {
           property_google_map_link: property?.google_map_link || null,
           property_contact_email: property?.contact_email || null,
           property_contact_phone: property?.contact_phone || null,
-          owner_email: ownerProfile?.email || null,
-          owner_phone: ownerProfile?.phone || null,
-          room_name: (b.room_types as any)?.name || 'Unknown'
+          owner_email: null,
+          owner_phone: null,
+          room_name: b.room_name || 'Unknown'
         };
       });
 

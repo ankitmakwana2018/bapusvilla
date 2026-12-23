@@ -127,7 +127,8 @@ export async function fetchBookingListCsv(from: string, to: string, basis: Repor
   const rows: Cell[][] = [];
   let offset = 0;
   for (;;) {
-    let query = supabase
+    // Admins read full rows; owners read through owner_bookings(), which carries only their base amount.
+    let query: any = !includeCommission ? supabase.rpc('owner_bookings') : supabase
       .from('bookings')
       .select('id, created_at, guest_name, guest_email, guest_phone, check_in, check_out, room_count, guests_count, status, payment_status, subtotal_amount, tax_amount, total_amount, owner_amount, discount_amount, commission_amount, refund_amount, refund_status, properties!inner(name, city, state), room_types!inner(name)');
     query = basis === 'checkin'
@@ -143,7 +144,7 @@ export async function fetchBookingListCsv(from: string, to: string, basis: Repor
       const row: Cell[] = [
         b.id,
         new Date(new Date(b.created_at).getTime() + 5.5 * 3600 * 1000).toISOString().slice(0, 10),
-        b.properties?.name, b.properties?.city, b.properties?.state, b.room_types?.name,
+        b.properties?.name ?? b.property_name, b.properties?.city ?? b.property_city, b.properties?.state ?? b.property_state, b.room_types?.name ?? b.room_name,
         b.guest_name, b.guest_email, b.guest_phone,
         b.check_in, b.check_out, b.room_count, b.guests_count,
         b.status, b.payment_status,

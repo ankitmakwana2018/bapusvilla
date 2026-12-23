@@ -15,7 +15,6 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { PriceRule } from '@/lib/roomPricing';
-import { listedMealOptions, listedPrice } from '@/lib/commission';
 
 const PropertyDetail = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -48,27 +47,19 @@ const PropertyDetail = () => {
             review_count,
             cover_image,
             is_published,
-            commission_percentage,
             property_images(image_url, display_order),
-            property_amenities(amenities(name)),
-            room_types(
-              id,
-              name,
-              description,
-              image_url,
-              base_price,
-              max_occupancy,
-              extra_bed_price,
-              meal_options,
-              total_rooms,
-              bed_type,
-              room_size
-            )
+            property_amenities(amenities(name))
           `)
           .eq('id', slug)
           .single();
 
         if (!error && data) {
+          // Rooms and date-wise rates arrive with the commission already included.
+          const [{ data: listedRooms, error: roomsError }, { data: rules }] = await Promise.all([
+            supabase.rpc('listed_rooms', { _property_id: data.id }),
+            supabase.rpc('listed_room_pricing', { _property_id: data.id }),
+          ]);
+          if (roomsError) throw roomsError;
           // Map Supabase data to Property format
           const images = [
             data.cover_image,
@@ -77,23 +68,21 @@ const PropertyDetail = () => {
 
           const amenities = data.property_amenities?.map((pa: any) => pa.amenities?.name).filter(Boolean) || [];
 
-          // Guests only ever see prices with the property's commission included.
-          const commission = Number(data.commission_percentage) || 0;
-          const rooms: Room[] = data.room_types?.map((rt: any) => ({
+          const rooms: Room[] = (listedRooms || []).map((rt: any) => ({
             id: rt.id,
             name: rt.name,
             description: rt.description || '',
             image: rt.image_url || '/placeholder.svg',
-            price: listedPrice(rt.base_price, commission),
+            price: Number(rt.base_price),
             maxGuests: rt.max_occupancy,
-            extraBedPrice: listedPrice(Number(rt.extra_bed_price), commission),
-            mealOptions: listedMealOptions(readMealOptions(rt.meal_options), commission),
+            extraBedPrice: Number(rt.extra_bed_price),
+            mealOptions: readMealOptions(rt.meal_options),
             totalRooms: rt.total_rooms,
             beds: 1,
             baths: 1,
             size: parseInt(rt.room_size) || 400,
             amenities: ['Free WiFi', 'AC', ...(rt.meal_options?.breakfast?.available && !rt.meal_options?.breakfast?.price ? ['Complimentary Breakfast'] : [])],
-          })) || [];
+          }));
 
           const mappedProperty: Property = {
             id: data.id,
@@ -130,14 +119,7 @@ const PropertyDetail = () => {
 
           setProperty(mappedProperty);
 
-          const roomIds = (data.room_types || []).map((rt: any) => rt.id);
-          if (roomIds.length) {
-            const { data: rules } = await supabase
-              .from('room_pricing')
-              .select('room_type_id, start_date, end_date, price')
-              .in('room_type_id', roomIds);
-            setPriceRules((rules || []).map(rule => ({ ...rule, price: listedPrice(rule.price, commission) })));
-          }
+          setPriceRules((rules || []).map(rule => ({ room_type_id: rule.room_type_id, start_date: rule.start_date, end_date: rule.end_date, price: Number(rule.price) })));
         } else {
           // Fallback to static data by slug
           const staticProperty = getPropertyBySlug(slug);

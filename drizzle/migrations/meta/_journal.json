@@ -134,6 +134,27 @@
       "when": 1798007035850,
       "tag": "0018_super_admin_role_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798007749028,
+      "tag": "0019_production_hardening",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798007790423,
+      "tag": "0020_has_role_active_and_self_only",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798008044535,
+      "tag": "0021_has_role_self_only_fix",
+      "breakpoints": true
     }
   ]
 }

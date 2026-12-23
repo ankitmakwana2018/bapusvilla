@@ -77,7 +77,14 @@ export default function AdminProperties() {
       const { data, error } = await query;
 
       if (error) throw error;
-      setProperties(data || []);
+      // The commission is kept in an admin-only record; owners never receive it.
+      const commissions = new Map<string, number>();
+      if (isAdmin) {
+        const { data: rows, error: commissionError } = await supabase.from('property_commissions').select('property_id, commission_percentage');
+        if (commissionError) throw commissionError;
+        (rows || []).forEach(r => commissions.set(r.property_id, Number(r.commission_percentage)));
+      }
+      setProperties((data || []).map(p => ({ ...p, commission_percentage: commissions.get(p.id) ?? 0 })));
     } catch (error) {
       console.error('Error fetching properties:', error);
       toast({
@@ -139,7 +146,7 @@ export default function AdminProperties() {
       console.error('Error updating property:', error);
       toast({
         title: 'Error',
-        description: 'Failed to update property',
+        description: !isAdmin && !currentStatus ? 'This property is waiting for admin approval before it can be published.' : 'Failed to update property',
         variant: 'destructive'
       });
     }
@@ -150,13 +157,16 @@ export default function AdminProperties() {
     if (!commissionProperty) return;
     setSavingCommission(true);
     try {
+      const { error: commissionError } = await supabase.from('property_commissions')
+        .upsert({ property_id: commissionProperty.id, commission_percentage: commissionPercentage, updated_at: new Date().toISOString() });
+      if (commissionError) throw commissionError;
       const { error } = await supabase
         .from('properties')
-        .update({ commission_percentage: commissionPercentage, is_published: true })
+        .update({ is_published: true, status: 'approved' })
         .eq('id', commissionProperty.id);
       if (error) throw error;
       setProperties(properties.map(p => p.id === commissionProperty.id
-        ? { ...p, commission_percentage: commissionPercentage, is_published: true } : p));
+        ? { ...p, commission_percentage: commissionPercentage, is_published: true, status: 'approved' } : p));
       toast({
         title: commissionProperty.is_published ? 'Commission saved' : 'Property approved',
         description: `Guests now see prices with ${commissionPercentage}% commission included`

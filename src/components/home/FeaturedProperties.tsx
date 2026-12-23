@@ -1,4 +1,3 @@
-import { listedPrice } from '@/lib/commission';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Star, MapPin, Heart } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -37,15 +36,15 @@ export const FeaturedProperties = () => {
             rating,
             review_count,
             cover_image,
-            is_featured,
-            commission_percentage,
-            room_types(base_price)
+            is_featured
           `)
           .eq('is_published', true)
           .order('is_featured', { ascending: false })
           .limit(4);
 
         if (error) throw error;
+        const { data: prices } = await supabase.rpc('listed_property_prices');
+        const priceFrom = new Map((prices || []).map(p => [p.property_id, Number(p.price_from)]));
 
         if (data && data.length > 0) {
           const mappedProperties: Property[] = data.map((p) => ({
@@ -57,7 +56,7 @@ export const FeaturedProperties = () => {
             type: p.property_type,
             rating: p.rating || 4.5,
             reviewCount: p.review_count || 0,
-            priceFrom: listedPrice(p.room_types?.[0]?.base_price || 5000, p.commission_percentage),
+            priceFrom: priceFrom.get(p.id) ?? 0,
             verified: true
           }));
           setProperties(mappedProperties);

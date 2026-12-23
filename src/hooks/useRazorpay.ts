@@ -37,25 +37,17 @@ export function useRazorpay() {
       const { data: orderData, error: orderError } = await supabase.functions.invoke(
         "create-razorpay-order",
         {
-          body: {
-            amount: options.amount,
-            currency: "INR",
-            receipt: options.bookingId,
-            notes: {
-              booking_id: options.bookingId,
-              guest_name: options.guestName,
-              property_name: options.propertyName,
-            },
-          },
+          // The amount is taken from the saved booking on the server, never from the browser.
+          body: { booking_id: options.bookingId },
         }
       );
 
       if (orderError || !orderData) {
         if (orderError instanceof FunctionsHttpError) {
           const details = await orderError.context.json().catch(() => null);
-          throw new Error(details?.error || details?.message || orderError.message);
+          throw new Error(details?.error || "Failed to create payment order");
         }
-        throw new Error(orderError?.message || "Failed to create payment order");
+        throw new Error("Failed to create payment order");
       }
 
       // Open Razorpay checkout
@@ -90,7 +82,12 @@ export function useRazorpay() {
             );
 
             if (verifyError || !verifyData?.success) {
-              throw new Error(verifyError?.message || "Payment verification failed");
+              let message = "Payment verification failed";
+              if (verifyError instanceof FunctionsHttpError) {
+                const details = await verifyError.context.json().catch(() => null);
+                if (details?.error) message = details.error;
+              }
+              throw new Error(message);
             }
 
             toast({

@@ -17,6 +17,8 @@ import Auth from "./pages/Auth";
 import ListProperty from "./pages/ListProperty";
 import MyBookings from "./pages/MyBookings";
 import Account from "./pages/Account";
+import ResetPassword from "./pages/ResetPassword";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import TermsConditions from "./pages/TermsConditions";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
 import CancellationRefund from "./pages/CancellationRefund";
@@ -36,6 +38,7 @@ import AdminPropertyEdit from "./pages/admin/AdminPropertyEdit";
 const queryClient = new QueryClient();
 
 const App = () => (
+  <ErrorBoundary>
   <QueryClientProvider client={queryClient}>
     <AuthProvider>
       <TooltipProvider>
@@ -56,6 +59,7 @@ const App = () => (
             <Route path="/list-property" element={<ListProperty />} />
             <Route path="/my-bookings" element={<MyBookings />} />
             <Route path="/account" element={<Account />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/terms" element={<TermsConditions />} />
             <Route path="/privacy" element={<PrivacyPolicy />} />
             <Route path="/cancellation-refund" element={<CancellationRefund />} />
@@ -80,6 +84,7 @@ const App = () => (
       </TooltipProvider>
     </AuthProvider>
   </QueryClientProvider>
+  </ErrorBoundary>
 );
 
 export default App;

@@ -99,16 +99,11 @@ export default function AdminBookings() {
     if (!user) return;
 
     try {
-      let query = supabase
-        .from('bookings')
-        .select((isAdmin ? ADMIN_COLUMNS : SHARED_COLUMNS) as '*')
-        .order('created_at', { ascending: false });
-
-      if (!isAdmin) {
-        query = query.eq('properties.owner_id', user.id);
-      }
-
-      const { data, error } = await query;
+      // Admins read the full booking; owners read through a function that returns only their own
+      // properties' bookings with their base amount, never the listed total or commission.
+      const { data, error } = isAdmin
+        ? await supabase.from('bookings').select(ADMIN_COLUMNS as '*').order('created_at', { ascending: false })
+        : await supabase.rpc('owner_bookings').order('created_at', { ascending: false });
 
       if (error) throw error;
 
@@ -140,8 +135,8 @@ export default function AdminBookings() {
         refund_error: b.refund_error ?? null,
         status: b.status,
         payment_status: b.payment_status,
-        property_name: b.properties?.name || 'Unknown',
-        room_name: b.room_types?.name || 'Unknown'
+        property_name: b.properties?.name || b.property_name || 'Unknown',
+        room_name: b.room_types?.name || b.room_name || 'Unknown'
       }));
 
       setBookings(formattedBookings);
@@ -153,12 +148,10 @@ export default function AdminBookings() {
     }
   };
 
-  const updateBookingStatus = async (bookingId: string, newStatus: string) => {
+  const updateBookingStatus = async (bookingId: string, newStatus: 'cancelled' | 'completed') => {
     try {
-      const { error } = await supabase
-        .from('bookings')
-        .update({ status: newStatus })
-        .eq('id', bookingId);
+      // Rejecting and completing go through the database, which checks the caller owns the property or is an admin.
+      const { error } = await supabase.rpc(newStatus === 'cancelled' ? 'reject_booking' : 'complete_booking', { _booking_id: bookingId });
 
       if (error) throw error;
 
@@ -167,7 +160,6 @@ export default function AdminBookings() {
       );
       toast.success(newStatus === 'cancelled' ? 'Booking rejected' : `Booking ${newStatus}`);
       // Email the guest about the change.
-      if (newStatus === 'confirmed') void notifyBooking(bookingId, 'booking_confirmed');
       if (newStatus === 'cancelled') void settleCancellation(bookingId);
     } catch (error) {
       console.error('Error updating booking:', error);
@@ -521,7 +513,7 @@ export default function AdminBookings() {
                               Send Refund via Razorpay
                             </DropdownMenuItem>
                           )}
-                          {booking.payment_status !== 'paid' && booking.status !== 'cancelled' && (
+                          {isAdmin && booking.payment_status !== 'paid' && booking.status !== 'cancelled' && (
                             <>
                               <DropdownMenuSeparator />
                               <DropdownMenuItem onClick={() => markPaymentReceived(booking)}>

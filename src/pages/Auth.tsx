@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -39,6 +40,22 @@ const Auth = () => {
       }
     }
   }, [user, navigate, isOwner]);
+
+  const handleForgotPassword = async () => {
+    const emailResult = emailSchema.safeParse(email);
+    if (!emailResult.success) {
+      setErrors({ email: 'Enter your email address above, then choose Forgot password.' });
+      return;
+    }
+    setErrors({});
+    setIsLoading(true);
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` });
+    setIsLoading(false);
+    // The same message is shown whether or not the address has an account.
+    toast(error
+      ? { title: 'Could not send reset email', description: 'Please wait a minute and try again.', variant: 'destructive' as const }
+      : { title: 'Check your email', description: 'If an account exists for this address, a password reset link is on its way.' });
+  };
 
   const validateForm = () => {
     const newErrors: { email?: string; password?: string; name?: string } = {};
@@ -110,7 +127,7 @@ const Auth = () => {
         } else {
           toast({
             title: 'Account created!',
-            description: 'You can now start using BapusVilla.',
+            description: 'If we sent you a confirmation email, open the link in it to finish signing up.',
           });
         }
       }
@@ -129,10 +146,10 @@ const Auth = () => {
     <div className="min-h-screen bg-gradient-to-br from-background via-background to-muted/30 flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <a href="/" className="inline-flex items-center gap-2 text-2xl font-display font-bold text-primary">
+          <Link to="/" className="inline-flex items-center gap-2 text-2xl font-display font-bold text-primary">
             <Building2 className="h-8 w-8" />
             BapusVilla
-          </a>
+          </Link>
           <p className="mt-2 text-muted-foreground">
             {isOwner ? 'List your property and reach millions of travelers' : 'Find and book your perfect stay'}
           </p>
@@ -211,6 +228,11 @@ const Auth = () => {
                     </button>
                   </div>
                   {errors.password && <p className="text-sm text-destructive">{errors.password}</p>}
+                  {activeTab === 'login' && (
+                    <button type="button" onClick={handleForgotPassword} disabled={isLoading} className="text-sm text-primary hover:underline">
+                      Forgot password?
+                    </button>
+                  )}
                 </div>
 
                 <Button type="submit" className="w-full" size="lg" disabled={isLoading}>
@@ -230,7 +252,7 @@ const Auth = () => {
               <div className="mt-6 pt-6 border-t border-border">
                 <p className="text-sm text-center text-muted-foreground">
                   By signing up, you agree to list your property on our platform and accept our{' '}
-                  <a href="#" className="text-primary hover:underline">Terms of Service</a>
+                  <Link to="/terms" className="text-primary hover:underline">Terms of Service</Link>
                 </p>
               </div>
             )}
@@ -241,12 +263,12 @@ const Auth = () => {
           {isOwner ? (
             <>
               Looking to book a stay?{' '}
-              <a href="/auth" className="text-primary hover:underline">Sign in as guest</a>
+              <Link to="/auth" className="text-primary hover:underline">Sign in as guest</Link>
             </>
           ) : (
             <>
               Want to list your property?{' '}
-              <a href="/auth?type=owner" className="text-primary hover:underline">Become a host</a>
+              <Link to="/auth?type=owner" className="text-primary hover:underline">Become a host</Link>
             </>
           )}
         </p>

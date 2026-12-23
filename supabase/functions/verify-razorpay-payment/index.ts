@@ -49,18 +49,19 @@ Deno.serve(async (req) => {
       return json({ error: 'This payment does not match the booking amount. Please contact support.' }, 409);
     }
 
+    // A booking cancelled while the guest was paying stays cancelled; the payment is still recorded so it can be refunded.
     const { error: updateError } = await admin.from('bookings').update({
-      payment_status: 'paid', status: 'confirmed',
+      payment_status: 'paid', ...(booking.status === 'cancelled' ? {} : { status: 'confirmed' }),
       razorpay_order_id, razorpay_payment_id, updated_at: new Date().toISOString(),
     }).eq('id', booking_id);
     if (updateError) throw new Error('Failed to update booking status');
 
-    if (booking.status !== 'confirmed') await sendBookingEmail(admin, booking_id, 'booking_confirmed');
+    if (booking.status === 'pending') await sendBookingEmail(admin, booking_id, 'booking_confirmed');
     await sendBookingEmail(admin, booking_id, 'payment_received');
 
     return json({ success: true, message: 'Payment verified and booking confirmed', booking_id, payment_id: razorpay_payment_id });
   } catch (error) {
-    console.error('Error verifying payment:', error);
-    return json({ error: error instanceof Error ? error.message : 'Payment verification failed' }, 500);
+    console.error('Error verifying payment:', error instanceof Error ? error.message : error);
+    return json({ error: 'We could not verify this payment. If money was deducted, please contact support.' }, 500);
   }
 });

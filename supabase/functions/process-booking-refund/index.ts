@@ -111,6 +111,6 @@ Deno.serve(async (req) => {
     });
   } catch (error) {
     console.error('process-booking-refund error:', error);
-    return json({ error: error instanceof Error ? error.message : 'Unexpected error' }, 500);
+    return json({ error: 'Something went wrong. Please try again.' }, 500);
   }
 });

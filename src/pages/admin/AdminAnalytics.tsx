@@ -65,22 +65,11 @@ export default function AdminAnalytics() {
       setPropertyCount(count || 0);
 
       // Fetch bookings for analytics
-      let bookingsQuery = supabase
-        .from('bookings')
-        .select(`
-          id,
-          total_amount,
-          owner_amount,
-          status,
-          created_at,
-          properties!inner(owner_id)
-        `);
-
-      if (!isAdmin) {
-        bookingsQuery = bookingsQuery.eq('properties.owner_id', user.id);
-      }
-
-      const { data: bookings } = await bookingsQuery;
+      // Owners read only their own properties' bookings and base amounts.
+      const { data: bookingRows } = isAdmin
+        ? await supabase.from('bookings').select('id, total_amount, owner_amount, status, created_at')
+        : await supabase.rpc('owner_bookings');
+      const bookings = (bookingRows || []) as any[];
 
       if (bookings && bookings.length > 0) {
         // Calculate stats

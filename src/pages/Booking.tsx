@@ -16,7 +16,6 @@ import { stayTotal, PriceRule } from '@/lib/roomPricing';
 import { allocateGuests, extraBedTotal, requiredRooms } from '@/lib/guestPricing';
 import { ExtraRoomDialog } from '@/components/property-detail/ExtraRoomDialog';
 import { canEditCancelledBooking, resumedGuestDetails } from '@/lib/resumeBooking';
-import { listedMealOptions, listedPrice } from '@/lib/commission';
 
 interface RoomType {
   id: string;
@@ -36,7 +35,6 @@ interface Property {
   city: string;
   address: string;
   cover_image: string | null;
-  commission_percentage?: number;
 }
 
 const Booking = () => {
@@ -103,8 +101,7 @@ const Booking = () => {
       try {
         let savedBooking = null;
         if (resumeId && user) {
-          const { data, error } = await supabase.from('bookings').select('*')
-            .eq('id', resumeId).eq('user_id', user.id).single();
+          const { data, error } = await supabase.rpc('my_bookings').eq('id', resumeId).single();
           if (error) throw error;
           if (!canEditCancelledBooking(data) || data.property_id !== propertySlug) {
             throw new Error('This booking is no longer available to edit.');
@@ -124,7 +121,7 @@ const Booking = () => {
         if (isUUID) {
           const result = await supabase
             .from('properties')
-            .select('id, name, city, address, cover_image, commission_percentage')
+            .select('id, name, city, address, cover_image')
             .eq('id', propertySlug)
             .maybeSingle();
           propertyData = result.data;
@@ -133,7 +130,7 @@ const Booking = () => {
           // Fallback: try to match by name (for static properties)
           const result = await supabase
             .from('properties')
-            .select('id, name, city, address, cover_image, commission_percentage')
+            .select('id, name, city, address, cover_image')
             .ilike('name', propertySlug.replace(/-/g, ' '))
             .maybeSingle();
           propertyData = result.data;
@@ -146,28 +143,21 @@ const Booking = () => {
           setProperty(propertyData);
           
           // Fetch room types for this property
-          const { data: roomsData, error: roomsError } = await supabase
-            .from('room_types')
-            .select('*')
-            .eq('property_id', propertyData.id);
+          // Rooms and date-wise rates arrive with the commission already included.
+          const { data: roomsData, error: roomsError } = await supabase.rpc('listed_rooms', { _property_id: propertyData.id });
 
           if (roomsError) throw roomsError;
           
-          // Guests only ever see prices with the property's commission included.
-          const commission = Number(propertyData.commission_percentage) || 0;
           const listedRooms = (roomsData || []).map(r => ({
             ...r,
-            base_price: listedPrice(r.base_price, commission),
-            extra_bed_price: listedPrice(r.extra_bed_price, commission),
-            meal_options: listedMealOptions(readMealOptions(r.meal_options), commission),
+            base_price: Number(r.base_price),
+            extra_bed_price: Number(r.extra_bed_price),
+            meal_options: readMealOptions(r.meal_options),
           }));
           setRoomTypes(listedRooms);
           if (roomsData?.length) {
-            const { data: rules } = await supabase
-              .from('room_pricing')
-              .select('room_type_id, start_date, end_date, price')
-              .in('room_type_id', roomsData.map(r => r.id));
-            setPriceRules((rules || []).map(rule => ({ ...rule, price: listedPrice(rule.price, commission) })));
+            const { data: rules } = await supabase.rpc('listed_room_pricing', { _property_id: propertyData.id });
+            setPriceRules((rules || []).map(rule => ({ room_type_id: rule.room_type_id, start_date: rule.start_date, end_date: rule.end_date, price: Number(rule.price) })));
           }
           
           // Pre-select room if roomId is provided
@@ -268,7 +258,9 @@ const Booking = () => {
     setSubmitting(true);
 
     try {
+      const newBookingId = crypto.randomUUID();
       const bookingInput = {
+        id: newBookingId,
         user_id: user.id,
         property_id: property.id,
         room_type_id: selectedRoom.id,
@@ -285,7 +277,7 @@ const Booking = () => {
         total_amount: totalPrice,
         status: 'pending',
       };
-      const { data: saved, error } = resumeId
+      const { error } = resumeId
         ? await supabase.rpc('edit_and_resume_my_booking', {
             _booking_id: resumeId,
             _room_type_id: selectedRoom.id,
@@ -299,12 +291,12 @@ const Booking = () => {
             _guest_phone: formData.phone,
             _special_requests: formData.specialRequests,
           })
-        : await supabase.from('bookings').insert(bookingInput).select('id').single();
+        : await supabase.from('bookings').insert(bookingInput);
 
       if (error) throw error;
 
       // Email the guest (and admin) that the booking request was received.
-      const savedId = resumeId || (saved as { id?: string } | null)?.id;
+      const savedId = resumeId || newBookingId;
       if (savedId) void notifyBooking(savedId, 'booking_created');
 
       toast({

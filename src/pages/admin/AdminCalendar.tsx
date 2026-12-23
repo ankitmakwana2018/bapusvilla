@@ -91,9 +91,10 @@ export default function AdminCalendar() {
     const monthStart = startOfMonth(currentMonth);
     const monthEnd = endOfMonth(currentMonth);
 
-    const { data } = await supabase
-      .from('bookings')
-      .select('id, room_type_id, room_count, check_in, check_out, status')
+    const source = isAdmin
+      ? supabase.from('bookings').select('id, room_type_id, room_count, check_in, check_out, status')
+      : supabase.rpc('owner_bookings').select('id, room_type_id, room_count, check_in, check_out, status');
+    const { data } = await source
       .eq('property_id', selectedProperty)
       .gte('check_out', format(monthStart, 'yyyy-MM-dd'))
       .lte('check_in', format(monthEnd, 'yyyy-MM-dd'))

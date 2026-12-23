@@ -447,6 +447,33 @@ export type Database = {
           },
         ]
       }
+      property_commissions: {
+        Row: {
+          commission_percentage: number
+          property_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          commission_percentage?: number
+          property_id: string
+          updated_at?: string
+        }
+        Update: {
+          commission_percentage?: number
+          property_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "property_commissions_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: true
+            referencedRelation: "properties"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       property_images: {
         Row: {
           caption: string | null
@@ -643,6 +670,7 @@ export type Database = {
         Returns: Json
       }
       cancel_my_booking: { Args: { _booking_id: string }; Returns: undefined }
+      complete_booking: { Args: { _booking_id: string }; Returns: undefined }
       confirm_booking: {
         Args: {
           _booking_id: string
@@ -678,6 +706,122 @@ export type Database = {
         }
         Returns: boolean
       }
+      listed_amount: {
+        Args: { _amount: number; _pct: number }
+        Returns: number
+      }
+      listed_property_prices: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          price_from: number
+          property_id: string
+        }[]
+      }
+      listed_room_pricing: {
+        Args: { _property_id: string }
+        Returns: {
+          created_at: string
+          end_date: string
+          id: string
+          label: string
+          price: number
+          room_type_id: string
+          start_date: string
+        }[]
+      }
+      listed_rooms: {
+        Args: { _property_id: string }
+        Returns: {
+          base_price: number
+          bed_type: string
+          created_at: string
+          description: string
+          extra_bed_price: number
+          id: string
+          image_url: string
+          max_occupancy: number
+          meal_options: Json
+          name: string
+          property_id: string
+          room_size: string
+          total_rooms: number
+        }[]
+      }
+      my_bookings: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          check_in: string
+          check_out: string
+          created_at: string
+          discount_amount: number
+          extra_bed_total: number
+          guest_allocation: number[]
+          guest_email: string
+          guest_name: string
+          guest_phone: string
+          guests_count: number
+          id: string
+          meal_details: Json
+          meal_total: number
+          original_total_amount: number
+          payment_status: string
+          property: Json
+          property_id: string
+          refund_amount: number
+          refund_percentage: number
+          refund_status: string
+          room_count: number
+          room_name: string
+          room_type_id: string
+          selected_meals: string[]
+          special_requests: string
+          status: string
+          subtotal_amount: number
+          tax_amount: number
+          total_amount: number
+        }[]
+      }
+      my_notifications: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          booking_id: string
+          check_in: string
+          check_out: string
+          created_at: string
+          guest_name: string
+          id: string
+          property_name: string
+          read_at: string
+          status: string
+        }[]
+      }
+      owner_bookings: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          check_in: string
+          check_out: string
+          created_at: string
+          guest_allocation: number[]
+          guest_email: string
+          guest_name: string
+          guest_phone: string
+          guests_count: number
+          id: string
+          owner_amount: number
+          payment_status: string
+          property_city: string
+          property_id: string
+          property_name: string
+          property_state: string
+          room_count: number
+          room_name: string
+          room_type_id: string
+          selected_meals: string[]
+          special_requests: string
+          status: string
+        }[]
+      }
+      reject_booking: { Args: { _booking_id: string }; Returns: undefined }
       resume_my_booking: { Args: { _booking_id: string }; Returns: undefined }
     }
     Enums: {
