@@ -43,6 +43,7 @@ import { format } from 'date-fns';
 import { toast } from 'sonner';
 import { AdminCancelBookingDialog } from '@/components/admin/AdminCancelBookingDialog';
 import { AdminConfirmBookingDialog } from '@/components/admin/AdminConfirmBookingDialog';
+import { bookingConfirmationArgs, canRecordBookingPayment } from '@/lib/bookingPermissions';
 
 // Owners load only their own base price; the commission and listed price stay with the admin.
 const SHARED_COLUMNS = 'id, guest_name, guest_email, guest_phone, check_in, check_out, guests_count, room_count, guest_allocation, owner_amount, status, payment_status, properties!inner(name, owner_id), room_types!inner(name)';
@@ -171,10 +172,8 @@ export default function AdminBookings() {
   const confirmBooking = async (booking: Booking, finalPrice?: number, discountReason?: string) => {
     setConfirming(true);
     try {
-      const { data, error } = await supabase.rpc('confirm_booking', {
-        _booking_id: booking.id,
-        ...(finalPrice !== undefined ? { _final_price: finalPrice, _discount_reason: discountReason || null } : {}),
-      });
+      const { data, error } = await supabase.rpc('confirm_booking',
+        bookingConfirmationArgs(booking.id, isAdmin, finalPrice, discountReason));
       if (error) throw error;
       const saved = (data ?? {}) as Record<string, unknown>;
       setBookings(prev => prev.map(b => b.id === booking.id ? {
@@ -245,6 +244,10 @@ export default function AdminBookings() {
   };
 
   const markPaymentReceived = async (booking: Booking) => {
+    if (!canRecordBookingPayment(isAdmin)) {
+      toast.error('Only an administrator can mark payment as received');
+      return;
+    }
     try {
       const { error } = await supabase
         .from('bookings')
@@ -513,7 +516,7 @@ export default function AdminBookings() {
                               Send Refund via Razorpay
                             </DropdownMenuItem>
                           )}
-                          {isAdmin && booking.payment_status !== 'paid' && booking.status !== 'cancelled' && (
+                          {canRecordBookingPayment(isAdmin) && booking.payment_status !== 'paid' && booking.status !== 'cancelled' && (
                             <>
                               <DropdownMenuSeparator />
                               <DropdownMenuItem onClick={() => markPaymentReceived(booking)}>
@@ -533,12 +536,12 @@ export default function AdminBookings() {
         </CardContent>
       </Card>
 
-      <AdminConfirmBookingDialog
+      {isAdmin && <AdminConfirmBookingDialog
         booking={bookingToConfirm}
         busy={confirming}
         onClose={() => setBookingToConfirm(null)}
         onConfirm={(finalPrice, reason) => bookingToConfirm && confirmBooking(bookingToConfirm, finalPrice, reason)}
-      />
+      />}
 
       <AdminCancelBookingDialog
         booking={bookingToCancel}
