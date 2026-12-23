@@ -87,6 +87,8 @@ export type Database = {
           commission_amount: number
           commission_percentage: number
           created_at: string
+          discount_amount: number
+          discount_reason: string | null
           extra_bed_total: number
           guest_allocation: number[] | null
           guest_email: string
@@ -96,6 +98,8 @@ export type Database = {
           id: string
           meal_details: NonNullable<Json>
           meal_total: number
+          original_total_amount: number | null
+          owner_amount: number
           payment_status: string
           property_id: string
           razorpay_order_id: string | null
@@ -126,6 +130,8 @@ export type Database = {
           commission_amount?: number
           commission_percentage?: number
           created_at?: string
+          discount_amount?: number
+          discount_reason?: string | null
           extra_bed_total?: number
           guest_allocation?: number[] | null
           guest_email: string
@@ -135,6 +141,8 @@ export type Database = {
           id?: string
           meal_details?: NonNullable<Json>
           meal_total?: number
+          original_total_amount?: number | null
+          owner_amount?: number
           payment_status?: string
           property_id: string
           razorpay_order_id?: string | null
@@ -164,6 +172,8 @@ export type Database = {
           commission_amount?: number
           commission_percentage?: number
           created_at?: string
+          discount_amount?: number
+          discount_reason?: string | null
           extra_bed_total?: number
           guest_allocation?: number[] | null
           guest_email?: string
@@ -173,6 +183,8 @@ export type Database = {
           id?: string
           meal_details?: NonNullable<Json>
           meal_total?: number
+          original_total_amount?: number | null
+          owner_amount?: number
           payment_status?: string
           property_id?: string
           razorpay_order_id?: string | null
@@ -241,6 +253,49 @@ export type Database = {
           summary_date?: string
         }
         Relationships: []
+      }
+      notifications: {
+        Row: {
+          booking_id: string
+          created_at: string
+          id: string
+          read_at: string | null
+          type: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          booking_id: string
+          created_at?: string
+          id?: string
+          read_at?: string | null
+          type?: string
+          user_id: string
+        }
+        Update: {
+          booking_id?: string
+          created_at?: string
+          id?: string
+          read_at?: string | null
+          type?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {
@@ -588,6 +643,14 @@ export type Database = {
         Returns: Json
       }
       cancel_my_booking: { Args: { _booking_id: string }; Returns: undefined }
+      confirm_booking: {
+        Args: {
+          _booking_id: string
+          _discount_reason?: string
+          _final_price?: number
+        }
+        Returns: Json
+      }
       daily_booking_metrics: {
         Args: { _at: string; _day: string }
         Returns: Json

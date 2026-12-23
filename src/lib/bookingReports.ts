@@ -129,7 +129,7 @@ export async function fetchBookingListCsv(from: string, to: string, basis: Repor
   for (;;) {
     let query = supabase
       .from('bookings')
-      .select('id, created_at, guest_name, guest_email, guest_phone, check_in, check_out, room_count, guests_count, status, payment_status, subtotal_amount, tax_amount, total_amount, commission_amount, refund_amount, refund_status, properties!inner(name, city, state), room_types!inner(name)');
+      .select('id, created_at, guest_name, guest_email, guest_phone, check_in, check_out, room_count, guests_count, status, payment_status, subtotal_amount, tax_amount, total_amount, owner_amount, discount_amount, commission_amount, refund_amount, refund_status, properties!inner(name, city, state), room_types!inner(name)');
     query = basis === 'checkin'
       ? query.gte('check_in', from).lte('check_in', to)
       : query.gte('created_at', `${from}T00:00:00+05:30`).lt('created_at', `${addDays(to, 1)}T00:00:00+05:30`);
@@ -147,17 +147,22 @@ export async function fetchBookingListCsv(from: string, to: string, basis: Repor
         b.guest_name, b.guest_email, b.guest_phone,
         b.check_in, b.check_out, b.room_count, b.guests_count,
         b.status, b.payment_status,
-        Number(b.subtotal_amount), Number(b.tax_amount), Number(b.total_amount),
       ];
-      if (includeCommission) row.push(Number(b.commission_amount));
-      row.push(b.refund_amount === null ? '' : Number(b.refund_amount), b.refund_status);
+      // Owners get their own base price only; the full price breakdown is for admins.
+      if (includeCommission) {
+        row.push(Number(b.owner_amount), Number(b.commission_amount), Number(b.discount_amount), Number(b.subtotal_amount), Number(b.tax_amount), Number(b.total_amount),
+          b.refund_amount === null ? '' : Number(b.refund_amount), b.refund_status);
+      } else {
+        row.push(Number(b.owner_amount));
+      }
       rows.push(row);
     }
     if (page.length === 0) break;
     offset += page.length;
   }
-  const headers = ['Booking ID', 'Booked on', 'Property', 'City', 'State', 'Room', 'Guest', 'Email', 'Phone', 'Check-in', 'Check-out', 'Rooms', 'Guests', 'Status', 'Payment', 'Amount before tax', 'Tax', 'Total'];
-  if (includeCommission) headers.push('Commission');
-  headers.push('Refund', 'Refund status');
+  const headers = ['Booking ID', 'Booked on', 'Property', 'City', 'State', 'Room', 'Guest', 'Email', 'Phone', 'Check-in', 'Check-out', 'Rooms', 'Guests', 'Status', 'Payment'];
+  headers.push(...(includeCommission
+    ? ['Owner base price', 'Commission', 'Discount', 'Amount before tax', 'Tax', 'Total', 'Refund', 'Refund status']
+    : ['Your price']));
   return { csv: toCsv(headers, rows), count: rows.length };
 }

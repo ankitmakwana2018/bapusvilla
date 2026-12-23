@@ -70,6 +70,7 @@ export default function AdminAnalytics() {
         .select(`
           id,
           total_amount,
+          owner_amount,
           status,
           created_at,
           properties!inner(owner_id)
@@ -84,7 +85,7 @@ export default function AdminAnalytics() {
       if (bookings && bookings.length > 0) {
         // Calculate stats
         const confirmedBookings = bookings.filter(b => b.status === 'confirmed' || b.status === 'completed');
-        const totalRevenue = confirmedBookings.reduce((sum, b) => sum + Number(b.total_amount), 0);
+        const totalRevenue = confirmedBookings.reduce((sum, b) => sum + Number(isAdmin ? b.total_amount : b.owner_amount), 0);
         const avgBookingValue = totalRevenue / (confirmedBookings.length || 1);
 
         setStats({
@@ -106,7 +107,7 @@ export default function AdminAnalytics() {
           const bookingDate = parseISO(booking.created_at);
           const monthKey = format(bookingDate, 'MMM');
           if (monthlyRevenue.hasOwnProperty(monthKey)) {
-            monthlyRevenue[monthKey] += Number(booking.total_amount);
+            monthlyRevenue[monthKey] += Number(isAdmin ? booking.total_amount : booking.owner_amount);
           }
         });
 

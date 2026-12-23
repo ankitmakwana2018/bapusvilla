@@ -2,7 +2,7 @@ import { MealBreakdown } from '@/components/property-detail/MealBreakdown';
 import { canViewPropertyDetails } from '@/lib/bookingDetails';
 import { canEditCancelledBooking } from '@/lib/resumeBooking';
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { Button } from '@/components/ui/button';
@@ -49,6 +49,8 @@ interface Booking {
   total_amount: number;
   subtotal_amount: number;
   tax_amount: number;
+  original_total_amount: number | null;
+  discount_amount: number;
   refund_percentage: number | null;
   refund_amount: number | null;
   refund_status: string | null;
@@ -128,6 +130,8 @@ const MyBookings = () => {
           total_amount,
           subtotal_amount,
           tax_amount,
+          original_total_amount,
+          discount_amount,
           refund_percentage,
           refund_amount,
           refund_status,
@@ -184,6 +188,8 @@ const MyBookings = () => {
           total_amount: Number(b.total_amount),
           subtotal_amount: Number(b.subtotal_amount),
           tax_amount: Number(b.tax_amount),
+          original_total_amount: b.original_total_amount === null ? null : Number(b.original_total_amount),
+          discount_amount: Number(b.discount_amount),
           refund_percentage: b.refund_percentage === null ? null : Number(b.refund_percentage),
           refund_amount: b.refund_amount === null ? null : Number(b.refund_amount),
           refund_status: b.refund_status,
@@ -350,6 +356,9 @@ const MyBookings = () => {
               <p className="text-muted-foreground max-w-xl mx-auto">
                 View your booking history and manage your reservations
               </p>
+              <Button variant="outline" size="sm" className="mt-4" asChild>
+                <Link to="/account">Account Settings</Link>
+              </Button>
             </div>
 
             {bookings.length === 0 ? (
@@ -429,6 +438,12 @@ const MyBookings = () => {
                           <p className="text-2xl font-serif font-semibold text-primary">
                             ₹{booking.total_amount.toLocaleString()}
                           </p>
+                          {booking.discount_amount > 0 && booking.original_total_amount !== null && (
+                            <p className="text-sm text-muted-foreground">
+                              <span className="line-through">₹{booking.original_total_amount.toLocaleString()}</span>{' '}
+                              <span className="text-green-700 font-medium">Discount ₹{booking.discount_amount.toLocaleString()} applied</span>
+                            </p>
+                          )}
                         </div>
 
 

@@ -16,6 +16,7 @@ import Booking from "./pages/Booking";
 import Auth from "./pages/Auth";
 import ListProperty from "./pages/ListProperty";
 import MyBookings from "./pages/MyBookings";
+import Account from "./pages/Account";
 import TermsConditions from "./pages/TermsConditions";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
 import CancellationRefund from "./pages/CancellationRefund";
@@ -54,6 +55,7 @@ const App = () => (
             <Route path="/auth" element={<Auth />} />
             <Route path="/list-property" element={<ListProperty />} />
             <Route path="/my-bookings" element={<MyBookings />} />
+            <Route path="/account" element={<Account />} />
             <Route path="/terms" element={<TermsConditions />} />
             <Route path="/privacy" element={<PrivacyPolicy />} />
             <Route path="/cancellation-refund" element={<CancellationRefund />} />

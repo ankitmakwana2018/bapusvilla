@@ -2,6 +2,7 @@ import { Navigate, Outlet } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { AdminSidebar } from './AdminSidebar';
 import { Loader2 } from 'lucide-react';
+import { NotificationBell } from './NotificationBell';
 
 export function AdminLayout() {
   const { user, loading, isAdmin, isPropertyOwner } = useAuth();
@@ -23,6 +24,9 @@ export function AdminLayout() {
     <div className="flex min-h-screen bg-background">
       <AdminSidebar />
       <main className="flex-1 overflow-auto">
+        <div className="flex justify-end px-8 py-3 border-b border-border">
+          <NotificationBell />
+        </div>
         <div className="p-8">
           <Outlet />
         </div>

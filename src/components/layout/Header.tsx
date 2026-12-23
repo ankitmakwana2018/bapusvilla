@@ -117,6 +117,22 @@ export const Header = () => {
             </Button>
           )}
 
+          {isLoggedIn && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className={cn(
+                isScrolled ? 'text-foreground hover:bg-muted' : 'text-primary-foreground hover:bg-primary-foreground/10'
+              )}
+              asChild
+            >
+              <Link to="/account">
+                <User className="w-4 h-4 mr-2" />
+                Account
+              </Link>
+            </Button>
+          )}
+
           {showDashboard ? (
             <>
               <Button
@@ -226,6 +242,20 @@ export const Header = () => {
             >
               <CalendarCheck className="w-5 h-5" />
               My Bookings
+            </Link>
+          )}
+
+          {isLoggedIn && (
+            <Link
+              to="/account"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className={cn(
+                'text-lg font-medium py-2 transition-colors hover:text-primary flex items-center gap-2',
+                location.pathname === '/account' ? 'text-primary' : 'text-foreground'
+              )}
+            >
+              <User className="w-5 h-5" />
+              Account Settings
             </Link>
           )}
 

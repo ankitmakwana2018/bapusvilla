@@ -68,3 +68,11 @@
 # Lovable booking email sender
 - [x] Add branded previews for booking, confirmation, payment, cancellation and refund emails.
 - [x] Verify sender integration, event deduplication and suppression; deploy all sending functions (20 tests pass; all five templates render and escape recipient data).
+
+# Account settings, booking alerts, owner pricing and admin discount
+- [x] Account Settings page: edit name, phone and email, and change password.
+- [x] New booking requests notify the property owner and admin (bell with unread count, plus email).
+- [x] Owner and admin can confirm or reject pending bookings; owners see only their base price, admins the full breakdown.
+- [x] Admin can lower the final price when confirming (discount from the admin commission, per the user's answer); guest pays the discounted amount.
+- [x] Verified as the signed-in admin: account page, bell, confirm with discount, guest sees discounted price (temporary booking removed).
+- [ ] Not yet checked in the running app: the owner-only view, a real email or password change, and the owner email reaching an inbox.

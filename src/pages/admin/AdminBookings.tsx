@@ -42,6 +42,11 @@ import { useAuth } from '@/contexts/AuthContext';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import { AdminCancelBookingDialog } from '@/components/admin/AdminCancelBookingDialog';
+import { AdminConfirmBookingDialog } from '@/components/admin/AdminConfirmBookingDialog';
+
+// Owners load only their own base price; the commission and listed price stay with the admin.
+const SHARED_COLUMNS = 'id, guest_name, guest_email, guest_phone, check_in, check_out, guests_count, room_count, guest_allocation, owner_amount, status, payment_status, properties!inner(name, owner_id), room_types!inner(name)';
+const ADMIN_COLUMNS = `${SHARED_COLUMNS}, extra_bed_total, meal_details, meal_total, total_amount, subtotal_amount, tax_amount, commission_percentage, commission_amount, original_total_amount, discount_amount, discount_reason, refund_percentage, refund_amount, refund_status, refund_error`;
 
 interface Booking {
   id: string;
@@ -61,6 +66,10 @@ interface Booking {
   tax_amount: number;
   commission_percentage: number;
   commission_amount: number;
+  owner_amount: number;
+  original_total_amount: number | null;
+  discount_amount: number;
+  discount_reason: string | null;
   refund_percentage: number | null;
   refund_amount: number | null;
   refund_status: string | null;
@@ -79,6 +88,8 @@ export default function AdminBookings() {
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [bookingToCancel, setBookingToCancel] = useState<Booking | null>(null);
   const [cancelling, setCancelling] = useState(false);
+  const [bookingToConfirm, setBookingToConfirm] = useState<Booking | null>(null);
+  const [confirming, setConfirming] = useState(false);
 
   useEffect(() => {
     fetchBookings();
@@ -90,33 +101,7 @@ export default function AdminBookings() {
     try {
       let query = supabase
         .from('bookings')
-        .select(`
-          id,
-          guest_name,
-          guest_email,
-          guest_phone,
-          check_in,
-          check_out,
-          guests_count,
-          room_count,
-          guest_allocation,
-          extra_bed_total,
-          meal_details,
-          meal_total,
-          total_amount,
-          subtotal_amount,
-          tax_amount,
-          commission_percentage,
-          commission_amount,
-          refund_percentage,
-          refund_amount,
-          refund_status,
-          refund_error,
-          status,
-          payment_status,
-          properties!inner(name, owner_id),
-          room_types!inner(name)
-        `)
+        .select((isAdmin ? ADMIN_COLUMNS : SHARED_COLUMNS) as '*')
         .order('created_at', { ascending: false });
 
       if (!isAdmin) {
@@ -127,7 +112,7 @@ export default function AdminBookings() {
 
       if (error) throw error;
 
-      const formattedBookings = (data || []).map(b => ({
+      const formattedBookings = ((data || []) as any[]).map(b => ({
         id: b.id,
         guest_name: b.guest_name,
         guest_email: b.guest_email,
@@ -135,24 +120,28 @@ export default function AdminBookings() {
         check_in: b.check_in,
         check_out: b.check_out,
         guests_count: b.guests_count,
-          room_count: b.room_count,
-          guest_allocation: b.guest_allocation,
-          extra_bed_total: Number(b.extra_bed_total),
-          meal_details: b.meal_details,
-          meal_total: Number(b.meal_total),
-        total_amount: Number(b.total_amount),
-        subtotal_amount: Number(b.subtotal_amount),
-        tax_amount: Number(b.tax_amount),
-        commission_percentage: Number(b.commission_percentage),
-        commission_amount: Number(b.commission_amount),
-        refund_percentage: b.refund_percentage === null ? null : Number(b.refund_percentage),
-        refund_amount: b.refund_amount === null ? null : Number(b.refund_amount),
-        refund_status: b.refund_status,
-        refund_error: b.refund_error,
+        room_count: b.room_count,
+        guest_allocation: b.guest_allocation,
+        extra_bed_total: Number(b.extra_bed_total ?? 0),
+        meal_details: b.meal_details ?? [],
+        meal_total: Number(b.meal_total ?? 0),
+        total_amount: Number(b.total_amount ?? 0),
+        subtotal_amount: Number(b.subtotal_amount ?? 0),
+        tax_amount: Number(b.tax_amount ?? 0),
+        commission_percentage: Number(b.commission_percentage ?? 0),
+        commission_amount: Number(b.commission_amount ?? 0),
+        owner_amount: Number(b.owner_amount ?? 0),
+        original_total_amount: b.original_total_amount == null ? null : Number(b.original_total_amount),
+        discount_amount: Number(b.discount_amount ?? 0),
+        discount_reason: b.discount_reason ?? null,
+        refund_percentage: b.refund_percentage == null ? null : Number(b.refund_percentage),
+        refund_amount: b.refund_amount == null ? null : Number(b.refund_amount),
+        refund_status: b.refund_status ?? null,
+        refund_error: b.refund_error ?? null,
         status: b.status,
         payment_status: b.payment_status,
-        property_name: (b.properties as any)?.name || 'Unknown',
-        room_name: (b.room_types as any)?.name || 'Unknown'
+        property_name: b.properties?.name || 'Unknown',
+        room_name: b.room_types?.name || 'Unknown'
       }));
 
       setBookings(formattedBookings);
@@ -176,13 +165,46 @@ export default function AdminBookings() {
       setBookings(prev => 
         prev.map(b => b.id === bookingId ? { ...b, status: newStatus } : b)
       );
-      toast.success(`Booking ${newStatus}`);
+      toast.success(newStatus === 'cancelled' ? 'Booking rejected' : `Booking ${newStatus}`);
       // Email the guest about the change.
       if (newStatus === 'confirmed') void notifyBooking(bookingId, 'booking_confirmed');
       if (newStatus === 'cancelled') void settleCancellation(bookingId);
     } catch (error) {
       console.error('Error updating booking:', error);
       toast.error('Failed to update booking');
+    }
+  };
+
+  // Owners and admins confirm through the database, which checks who may confirm and reprice.
+  const confirmBooking = async (booking: Booking, finalPrice?: number, discountReason?: string) => {
+    setConfirming(true);
+    try {
+      const { data, error } = await supabase.rpc('confirm_booking', {
+        _booking_id: booking.id,
+        ...(finalPrice !== undefined ? { _final_price: finalPrice, _discount_reason: discountReason || null } : {}),
+      });
+      if (error) throw error;
+      const saved = (data ?? {}) as Record<string, unknown>;
+      setBookings(prev => prev.map(b => b.id === booking.id ? {
+        ...b, status: 'confirmed',
+        ...(saved.total_amount !== undefined ? {
+          total_amount: Number(saved.total_amount), subtotal_amount: Number(saved.subtotal_amount), tax_amount: Number(saved.tax_amount),
+          commission_amount: Number(saved.commission_amount), discount_amount: Number(saved.discount_amount),
+          original_total_amount: saved.original_total_amount == null ? null : Number(saved.original_total_amount),
+          discount_reason: (saved.discount_reason as string | null) ?? null,
+        } : {}),
+      } : b));
+      const discount = Number(saved.discount_amount ?? 0);
+      toast.success(discount > 0
+        ? `Booking confirmed with a ₹${discount.toLocaleString('en-IN')} discount. The guest now pays ₹${Number(saved.total_amount).toLocaleString('en-IN')}.`
+        : 'Booking confirmed');
+      setBookingToConfirm(null);
+      void notifyBooking(booking.id, 'booking_confirmed');
+    } catch (error) {
+      console.error('Error confirming booking:', error);
+      toast.error(error instanceof Error ? error.message : 'Failed to confirm booking');
+    } finally {
+      setConfirming(false);
     }
   };
 
@@ -272,7 +294,7 @@ export default function AdminBookings() {
     confirmed: bookings.filter(b => b.status === 'confirmed').length,
     revenue: bookings
       .filter(b => b.payment_status === 'paid')
-      .reduce((sum, b) => sum + b.total_amount, 0)
+      .reduce((sum, b) => sum + (isAdmin ? b.total_amount : b.owner_amount), 0)
   };
 
   const getStatusBadge = (status: string) => {
@@ -437,14 +459,28 @@ export default function AdminBookings() {
                     <TableCell>{booking.guests_count}
                       {booking.guest_allocation && <p className="text-xs text-muted-foreground">{booking.guest_allocation.map((count, i) => `Room ${i + 1}: ${count}`).join(' · ')}</p>}
                     </TableCell>
-                    <TableCell className="font-medium">₹{booking.total_amount.toLocaleString()}
-                      <MealBreakdown value={booking.meal_details} />
-                      {booking.extra_bed_total > 0 && <p className="text-xs text-muted-foreground">Includes ₹{booking.extra_bed_total.toLocaleString()} extra beds</p>}
-                      {isAdmin && booking.commission_amount > 0 && <p className="text-xs text-muted-foreground">Commission ₹{booking.commission_amount.toLocaleString()} ({booking.commission_percentage}%)</p>}
-                      {booking.status === 'cancelled' && booking.payment_status === 'paid' && booking.refund_amount !== null && <p className="text-xs text-destructive">Refund ₹{booking.refund_amount.toLocaleString()} ({booking.refund_percentage}%)
-                        {booking.refund_amount > 0 && refundStatusLabel(booking.refund_status, 'admin') && <span className="block text-muted-foreground" title={booking.refund_error ?? undefined}>{refundStatusLabel(booking.refund_status, 'admin')}</span>}
-                      </p>}
-                    </TableCell>
+                    {isAdmin ? (
+                      <TableCell className="font-medium">₹{booking.total_amount.toLocaleString()}
+                        {booking.discount_amount > 0 && booking.original_total_amount !== null && (
+                          <p className="text-xs text-green-700" title={booking.discount_reason ?? undefined}>
+                            Was ₹{booking.original_total_amount.toLocaleString()} · Discount ₹{booking.discount_amount.toLocaleString()}
+                            {booking.discount_reason && <span className="block text-muted-foreground">{booking.discount_reason}</span>}
+                          </p>
+                        )}
+                        <p className="text-xs text-muted-foreground">Owner price ₹{booking.owner_amount.toLocaleString()}</p>
+                        <p className="text-xs text-muted-foreground">Commission ₹{booking.commission_amount.toLocaleString()} ({booking.commission_percentage}%)</p>
+                        <p className="text-xs text-muted-foreground">Tax ₹{booking.tax_amount.toLocaleString()}</p>
+                        <MealBreakdown value={booking.meal_details} />
+                        {booking.extra_bed_total > 0 && <p className="text-xs text-muted-foreground">Includes ₹{booking.extra_bed_total.toLocaleString()} extra beds</p>}
+                        {booking.status === 'cancelled' && booking.payment_status === 'paid' && booking.refund_amount !== null && <p className="text-xs text-destructive">Refund ₹{booking.refund_amount.toLocaleString()} ({booking.refund_percentage}%)
+                          {booking.refund_amount > 0 && refundStatusLabel(booking.refund_status, 'admin') && <span className="block text-muted-foreground" title={booking.refund_error ?? undefined}>{refundStatusLabel(booking.refund_status, 'admin')}</span>}
+                        </p>}
+                      </TableCell>
+                    ) : (
+                      <TableCell className="font-medium">₹{booking.owner_amount.toLocaleString()}
+                        <p className="text-xs text-muted-foreground">Your price, before tax</p>
+                      </TableCell>
+                    )}
                     <TableCell>{getStatusBadge(booking.status)}</TableCell>
                     <TableCell>{getPaymentBadge(booking.payment_status)}</TableCell>
                     <TableCell className="text-right">
@@ -457,13 +493,13 @@ export default function AdminBookings() {
                         <DropdownMenuContent align="end">
                           {booking.status === 'pending' && (
                             <>
-                              <DropdownMenuItem onClick={() => updateBookingStatus(booking.id, 'confirmed')}>
+                              <DropdownMenuItem disabled={confirming} onClick={() => isAdmin ? setBookingToConfirm(booking) : confirmBooking(booking)}>
                                 <CheckCircle className="w-4 h-4 mr-2" />
                                 Confirm Booking
                               </DropdownMenuItem>
                               <DropdownMenuItem onClick={() => isAdmin ? setBookingToCancel(booking) : updateBookingStatus(booking.id, 'cancelled')}>
                                 <XCircle className="w-4 h-4 mr-2" />
-                                Cancel Booking
+                                Reject Booking
                               </DropdownMenuItem>
                             </>
                           )}
@@ -504,6 +540,13 @@ export default function AdminBookings() {
           </Table>
         </CardContent>
       </Card>
+
+      <AdminConfirmBookingDialog
+        booking={bookingToConfirm}
+        busy={confirming}
+        onClose={() => setBookingToConfirm(null)}
+        onConfirm={(finalPrice, reason) => bookingToConfirm && confirmBooking(bookingToConfirm, finalPrice, reason)}
+      />
 
       <AdminCancelBookingDialog
         booking={bookingToCancel}

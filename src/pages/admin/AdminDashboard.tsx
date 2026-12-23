@@ -66,6 +66,7 @@ export default function AdminDashboard() {
             check_in,
             status,
             total_amount,
+            owner_amount,
             properties!inner(name, owner_id)
           `)
           .order('created_at', { ascending: false });
@@ -80,7 +81,7 @@ export default function AdminDashboard() {
         const pendingBookings = bookings?.filter(b => b.status === 'pending').length || 0;
         const totalRevenue = bookings
           ?.filter(b => b.status === 'confirmed' || b.status === 'completed')
-          .reduce((sum, b) => sum + Number(b.total_amount), 0) || 0;
+          .reduce((sum, b) => sum + Number(isAdmin ? b.total_amount : b.owner_amount), 0) || 0;
 
         setStats({
           totalProperties: propertiesCount || 0,
@@ -96,7 +97,7 @@ export default function AdminDashboard() {
           property_name: (b.properties as any)?.name || 'Unknown',
           check_in: b.check_in,
           status: b.status,
-          total_amount: Number(b.total_amount)
+          total_amount: Number(isAdmin ? b.total_amount : b.owner_amount)
         }));
         setRecentBookings(recent);
       } catch (error) {

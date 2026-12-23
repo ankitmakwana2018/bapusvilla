@@ -60,19 +60,31 @@ function content(event: BookingEmailEvent, b: any): { subject: string; title: st
   }
 }
 
-function templateData(event: BookingEmailEvent, b: any, propertyName: string, roomName: string, forAdmin: boolean, property: any) {
-  const c = content(event, b);
+type Audience = 'guest' | 'admin' | 'owner';
+
+function templateData(event: BookingEmailEvent, b: any, propertyName: string, roomName: string, audience: Audience, property: any) {
+  const forAdmin = audience === 'admin';
+  const forOwner = audience === 'owner';
+  const c = forOwner
+    ? { ...content(event, b), intro: 'A guest has requested a booking at your property. Please confirm or reject it from your dashboard.' }
+    : content(event, b);
+  const discount = Number(b.discount_amount ?? 0);
   const rows = [
     { label: 'Booking ID', value: String(b.id).slice(0, 8).toUpperCase() },
     { label: 'Property', value: propertyName }, { label: 'Room', value: roomName },
     { label: 'Check-in', value: day(b.check_in) }, { label: 'Check-out', value: day(b.check_out) },
-    { label: 'Guests', value: String(b.guests_count) }, { label: 'Total amount', value: money(b.total_amount) },
+    { label: 'Guests', value: String(b.guests_count) },
+    // The owner only ever sees their own base price, never the commission or the listed price.
+    ...(forOwner ? [{ label: 'Your price (before tax)', value: money(b.owner_amount) }, { label: 'Guest', value: String(b.guest_name) }]
+      : [...(discount > 0 ? [{ label: 'Discount', value: money(discount) }] : []), { label: 'Total amount', value: money(b.total_amount) }]),
+    ...(forAdmin ? [{ label: 'Owner price', value: money(b.owner_amount) },
+      { label: 'Commission', value: `${money(b.commission_amount)} (${Number(b.commission_percentage ?? 0)}%)` }] : []),
     ...(event === 'booking_cancelled' || event === 'refund_processed'
       ? (b.payment_status === 'paid' && b.refund_amount != null ? [{ label: 'Refund', value: `${money(b.refund_amount)} (${Number(b.refund_percentage ?? 0)}%)` }] : []) : []),
     ...(forAdmin ? [{ label: 'Guest', value: `${b.guest_name} · ${b.guest_email}${b.guest_phone ? ` · ${b.guest_phone}` : ''}` }] : []),
   ];
   // A confirmed booking that is still unpaid needs the guest to pay, so its button says so.
-  const needsPayment = event === 'booking_confirmed' && !forAdmin && b.payment_status !== 'paid';
+  const needsPayment = event === 'booking_confirmed' && audience === 'guest' && b.payment_status !== 'paid';
   const address = [property?.address, property?.city, property?.state, property?.zip_code, property?.country]
     .filter((value) => typeof value === 'string' && value.trim()).map((value: string) => value.trim()).join(', ');
   const propertyRows = event === 'payment_received' ? [
@@ -83,10 +95,10 @@ function templateData(event: BookingEmailEvent, b: any, propertyName: string, ro
     { label: 'Room type', value: roomName },
     { label: 'Rooms booked', value: String(b.room_count ?? 1) },
   ] : [];
-  return { guestName: b.guest_name, intro: c.intro, extra: c.extra, rows, forAdmin,
+  return { guestName: b.guest_name, intro: c.intro, extra: forOwner ? '' : c.extra, rows, forAdmin, forOwner,
     propertyRows,
-    buttonText: needsPayment ? 'Pay Now' : 'View booking',
-    bookingUrl: `${SITE_URL}/${forAdmin ? 'admin/bookings' : 'my-bookings'}` };
+    buttonText: needsPayment ? 'Pay Now' : forOwner ? 'Review booking' : 'View booking',
+    bookingUrl: `${SITE_URL}/${forAdmin || forOwner ? 'admin/bookings' : 'my-bookings'}` };
 }
 
 /** Every recipient has its own managed idempotency key; never include personal data in that key. */
@@ -117,7 +129,7 @@ export async function sendBookingEmail(admin: any, bookingId: string, event: Boo
     }
 
     const [{ data: property }, { data: room }] = await Promise.all([
-      admin.from('properties').select('name, address, city, state, zip_code, country, contact_phone, contact_email').eq('id', b.property_id).maybeSingle(),
+      admin.from('properties').select('name, owner_id, address, city, state, zip_code, country, contact_phone, contact_email').eq('id', b.property_id).maybeSingle(),
       admin.from('room_types').select('name').eq('id', b.room_type_id).maybeSingle(),
     ]);
     const propertyName = property?.name ?? 'BapusVilla stay';
@@ -127,13 +139,14 @@ export async function sendBookingEmail(admin: any, bookingId: string, event: Boo
     let guestSuppressed = false;
     const failures: string[] = [];
     try {
-      const result = await sendNotice(event, b, key, b.guest_email, 'guest', templateData(event, b, propertyName, roomName, false, property));
+      const result = await sendNotice(event, b, key, b.guest_email, 'guest', templateData(event, b, propertyName, roomName, 'guest', property));
       guestSent = result.sent;
       guestSuppressed = 'reason' in result && result.reason === 'recipient_suppressed';
     } catch (error) {
       failures.push(error instanceof Error ? error.message : 'Guest email failed');
     }
 
+    const adminEmails = new Set<string>();
     if (ADMIN_COPY_EVENTS.includes(event)) {
       const { data: roles, error: rolesError } = await admin.from('user_roles').select('user_id').eq('role', 'admin');
       if (rolesError) failures.push('Could not load admin recipients');
@@ -144,11 +157,23 @@ export async function sendBookingEmail(admin: any, bookingId: string, event: Boo
         const unique = new Map<string, any>();
         for (const profile of admins ?? []) if (profile.email) unique.set(profile.email, profile);
         for (const profile of unique.values()) {
+          adminEmails.add(String(profile.email).toLowerCase());
           try {
-            await sendNotice(event, b, key, profile.email, `admin-${profile.id}`, templateData(event, b, propertyName, roomName, true, property));
+            await sendNotice(event, b, key, profile.email, `admin-${profile.id}`, templateData(event, b, propertyName, roomName, 'admin', property));
           } catch (error) {
             failures.push(error instanceof Error ? error.message : 'Admin email failed');
           }
+        }
+      }
+    }
+    // A new booking request also alerts the property's owner, unless they already got the admin copy.
+    if (event === 'booking_created' && property?.owner_id) {
+      const { data: owner } = await admin.from('profiles').select('id, email, is_active').eq('id', property.owner_id).maybeSingle();
+      if (owner?.email && owner.is_active !== false && !adminEmails.has(String(owner.email).toLowerCase())) {
+        try {
+          await sendNotice(event, b, key, owner.email, `owner-${owner.id}`, templateData(event, b, propertyName, roomName, 'owner', property));
+        } catch (error) {
+          failures.push(error instanceof Error ? error.message : 'Owner email failed');
         }
       }
     }

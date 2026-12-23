@@ -20,7 +20,7 @@ const booking = {
   refund_status: 'processed', razorpay_payment_id: 'payment-id', razorpay_refund_id: 'refund-id', cancelled_at: 'cancel-time', updated_at: 'request-time',
 };
 
-function fakeAdmin(overrides: Record<string, any> = {}, property: Record<string, any> | null = { name: 'Villa' }) {
+function fakeAdmin(overrides: Record<string, any> = {}, property: Record<string, any> | null = { name: 'Villa' }, owner: Record<string, any> | null = null) {
   const logs = new Map<string, { status: string; error?: string | null }>();
   const current = { ...booking, ...overrides };
   return {
@@ -32,7 +32,7 @@ function fakeAdmin(overrides: Record<string, any> = {}, property: Record<string,
         update(value: any) { action = 'update'; payload = value; return query; },
         select() { return query; }, eq(name: string, value: any) { filters[name] = value; return query; },
         in() { return query; },
-        async maybeSingle() { return { data: table === 'bookings' ? current : table === 'properties' ? property : { name: 'Suite' } }; },
+        async maybeSingle() { return { data: table === 'bookings' ? current : table === 'properties' ? property : table === 'profiles' ? owner : { name: 'Suite' } }; },
         then(resolve: any, reject: any) {
           let result: any = { data: [], error: null };
           if (table === 'booking_email_log') {
@@ -74,6 +74,31 @@ describe('Lovable booking email integration', () => {
       expect(send.mock.calls[1][2].idempotencyKey).not.toBe(send.mock.calls[0][2].idempotencyKey);
     });
   }
+  it('alerts the property owner about a new request with only their base price', async () => {
+    const admin = fakeAdmin({ owner_amount: 9000, commission_amount: 1000, commission_percentage: 11 },
+      { name: 'Villa', owner_id: 'owner-id' }, { id: 'owner-id', email: 'owner@example.com', is_active: true });
+    await sendBookingEmail(admin, booking.id, 'booking_created');
+    expect(send).toHaveBeenCalledTimes(3);
+    const ownerCall = send.mock.calls[2];
+    expect(ownerCall[1]).toBe('owner@example.com');
+    expect(ownerCall[2].templateData.forOwner).toBe(true);
+    const text = JSON.stringify(ownerCall[2].templateData);
+    expect(text).toContain('₹9,000');
+    expect(text).not.toContain('11,800');
+    expect(text).not.toContain('Commission');
+    expect(text).not.toContain('guest@example.com');
+  });
+  it('gives the admin copy the owner price and commission', async () => {
+    await sendBookingEmail(fakeAdmin({ owner_amount: 9000, commission_amount: 1000, commission_percentage: 11 }), booking.id, 'booking_created');
+    const rows = send.mock.calls[1][2].templateData.rows;
+    expect(rows.find((row: any) => row.label === 'Owner price').value).toBe('₹9,000');
+    expect(rows.find((row: any) => row.label === 'Commission').value).toBe('₹1,000 (11%)');
+  });
+  it('does not email the owner about payments or confirmations', async () => {
+    const admin = fakeAdmin({}, { name: 'Villa', owner_id: 'owner-id' }, { id: 'owner-id', email: 'owner@example.com', is_active: true });
+    await sendBookingEmail(admin, booking.id, 'payment_received');
+    expect(send.mock.calls.some((call: any) => call[1] === 'owner@example.com')).toBe(false);
+  });
   it('does not send the same completed event twice', async () => {
     const admin = fakeAdmin();
     await sendBookingEmail(admin, booking.id, 'booking_confirmed');

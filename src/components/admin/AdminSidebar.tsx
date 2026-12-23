@@ -8,6 +8,7 @@ import {
   ClipboardList,
   Users,
   Settings,
+  UserCog,
   LogOut
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -23,6 +24,7 @@ const navItems = [
   { href: '/admin/reports', icon: ClipboardList, label: 'Reports' },
   { href: '/admin/users', icon: Users, label: 'Users' },
   { href: '/admin/settings', icon: Settings, label: 'Settings' },
+  { href: '/account', icon: UserCog, label: 'Account Settings' },
 ];
 
 export function AdminSidebar() {

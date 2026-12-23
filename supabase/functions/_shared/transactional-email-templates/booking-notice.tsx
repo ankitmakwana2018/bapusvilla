@@ -13,6 +13,7 @@ export interface BookingNoticeProps {
   bookingUrl?: string
   buttonText?: string
   forAdmin?: boolean
+  forOwner?: boolean
 }
 
 const titles: Record<NoticeEvent, string> = {
@@ -25,7 +26,7 @@ const subjects: Record<NoticeEvent, string> = {
   refund_processed: 'Your refund is on its way',
 }
 
-export const BookingNotice = ({ guestName, title = 'Booking update', intro = 'There is an update to your BapusVilla booking.', extra, rows = [], propertyRows = [], bookingUrl = 'https://bapusvilla.lovable.app/my-bookings', buttonText = 'View booking', forAdmin = false }: BookingNoticeProps) => (
+export const BookingNotice = ({ guestName, title = 'Booking update', intro = 'There is an update to your BapusVilla booking.', extra, rows = [], propertyRows = [], bookingUrl = 'https://bapusvilla.lovable.app/my-bookings', buttonText = 'View booking', forAdmin = false, forOwner = false }: BookingNoticeProps) => (
   <Html lang="en" dir="ltr">
     <Head />
     <Preview>{title} — BapusVilla</Preview>
@@ -34,7 +35,7 @@ export const BookingNotice = ({ guestName, title = 'Booking update', intro = 'Th
         <Img src="https://bapusvilla.lovable.app/favicon.png" alt="BapusVilla" width="64" height="64" />
         <Text style={{ fontWeight: 600 }}>BapusVilla</Text>
         <Heading style={{ fontFamily: 'Cormorant Garamond, Georgia, serif', fontSize: '30px' }}>{title}</Heading>
-        <Text>{forAdmin ? 'Admin copy of a guest notification.' : `Dear ${guestName || 'guest'},`}</Text>
+        <Text>{forAdmin ? 'Admin copy of a guest notification.' : forOwner ? 'Dear host,' : `Dear ${guestName || 'guest'},`}</Text>
         <Text style={{ lineHeight: '26px' }}>{intro}</Text>
         <Section style={{ backgroundColor: '#faf7f2', borderRadius: '8px', padding: '16px 20px' }}>
           {rows.map((row) => <Text key={row.label} style={{ margin: '10px 0', fontSize: '14px' }}><strong>{row.label}: </strong>{row.value}</Text>)}
@@ -58,8 +59,8 @@ export const BookingNotice = ({ guestName, title = 'Booking update', intro = 'Th
 export function createBookingTemplate(event: NoticeEvent): TemplateEntry {
   const title = titles[event]
   return {
-    component: (props: BookingNoticeProps) => <BookingNotice {...props} title={title} />,
-    subject: (data) => data.forAdmin ? `[Admin] ${subjects[event]}` : subjects[event],
+    component: (props: BookingNoticeProps) => <BookingNotice {...props} title={props.forOwner ? 'New booking request' : title} />,
+    subject: (data) => data.forAdmin ? `[Admin] ${subjects[event]}` : data.forOwner ? 'New booking request for your property' : subjects[event],
     displayName: title,
     previewData: {
       guestName: 'Sample guest', intro: `This is a preview of your ${title.toLowerCase()} email.`,

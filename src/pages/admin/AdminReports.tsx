@@ -102,7 +102,7 @@ export default function AdminReports() {
     { label: 'Refunds', value: formatRupees(totals.refunds), hint: 'On cancelled bookings' },
     { label: 'Net revenue', value: formatRupees(totals.net), hint: 'Sales minus refunds' },
     ...(isAdmin ? [{ label: 'Commission earned', value: formatRupees(totals.commission), hint: 'On paid, active bookings' }] : []),
-    { label: 'Tax collected', value: formatRupees(totals.tax), hint: 'On paid, active bookings' },
+    ...(isAdmin ? [{ label: 'Tax collected', value: formatRupees(totals.tax), hint: 'On paid, active bookings' }] : []),
     { label: 'Awaiting payment', value: formatRupees(totals.unpaid), hint: 'Unpaid, not cancelled' },
     { label: 'Room nights sold', value: totals.room_nights.toLocaleString('en-IN'), hint: 'Excludes cancelled' },
   ] : [];
