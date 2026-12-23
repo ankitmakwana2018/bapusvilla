@@ -6,7 +6,7 @@ const bodySchema = z.discriminatedUnion('action', [
   z.object({
     action: z.literal('set_role'),
     userId: z.string().uuid(),
-    role: z.enum(['admin', 'property_owner', 'guest']),
+    role: z.enum(['super_admin', 'admin', 'property_owner', 'guest']),
   }),
   z.object({ action: z.literal('set_active'), userId: z.string().uuid(), active: z.boolean() }),
   z.object({ action: z.literal('delete'), userId: z.string().uuid() }),
@@ -36,11 +36,13 @@ Deno.serve(async (req) => {
     if (callerError || !caller?.user) return json(401, { error: 'Please sign in again.' });
     const callerId = caller.user.id;
 
-    const [{ data: adminRole }, { data: callerProfile }] = await Promise.all([
-      admin.from('user_roles').select('id').eq('user_id', callerId).eq('role', 'admin').maybeSingle(),
+    const [{ data: callerRoles }, { data: callerProfile }] = await Promise.all([
+      admin.from('user_roles').select('role').eq('user_id', callerId),
       admin.from('profiles').select('is_active').eq('id', callerId).maybeSingle(),
     ]);
-    if (!adminRole || callerProfile?.is_active === false) {
+    const isAdminRole = (role: string) => role === 'admin' || role === 'super_admin';
+    const callerIsSuperAdmin = (callerRoles ?? []).some((r) => r.role === 'super_admin');
+    if (!(callerRoles ?? []).some((r) => isAdminRole(r.role)) || callerProfile?.is_active === false) {
       return json(403, { error: 'Only administrators can manage users.' });
     }
 
@@ -54,6 +56,15 @@ Deno.serve(async (req) => {
 
     const { data: target } = await admin.from('profiles').select('id').eq('id', input.userId).maybeSingle();
     if (!target) return json(404, { error: 'User not found.' });
+
+    // Admin and Super Admin accounts are created and changed only by a Super Admin.
+    const { data: targetRoles, error: targetRolesError } = await admin.from('user_roles').select('role').eq('user_id', input.userId);
+    if (targetRolesError) throw targetRolesError;
+    const touchesAdmin = (targetRoles ?? []).some((r) => isAdminRole(r.role))
+      || (input.action === 'set_role' && isAdminRole(input.role));
+    if (touchesAdmin && !callerIsSuperAdmin) {
+      return json(403, { error: 'Only a Super Admin can create or change Admin and Super Admin accounts.' });
+    }
 
     if (input.action === 'set_role') {
       const { error } = await admin.rpc('admin_set_user_role', {

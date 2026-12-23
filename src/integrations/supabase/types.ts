@@ -681,7 +681,7 @@ export type Database = {
       resume_my_booking: { Args: { _booking_id: string }; Returns: undefined }
     }
     Enums: {
-      app_role: "admin" | "property_owner" | "guest"
+      app_role: "admin" | "property_owner" | "guest" | "super_admin"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -809,7 +809,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "property_owner", "guest"],
+      app_role: ["admin", "property_owner", "guest", "super_admin"],
     },
   },
 } as const

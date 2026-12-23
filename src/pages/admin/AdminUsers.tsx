@@ -15,6 +15,7 @@ import {
   Search,
   Users,
   Shield,
+  ShieldCheck,
   Hotel,
   User,
   MoreHorizontal,
@@ -50,14 +51,8 @@ import {
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
-import { selectUserRole, type AppRole } from '@/lib/userRole';
+import { isAdminRole, roleLabels, selectUserRole, type AppRole } from '@/lib/userRole';
 import { manageUser, userActionBlockReason } from '@/lib/userManagement';
-
-const roleLabels: Record<AppRole, string> = {
-  admin: 'Admin',
-  property_owner: 'Property Owner',
-  guest: 'Guest',
-};
 
 type PendingAction =
   | { type: 'set_role'; user: UserProfile; role: AppRole }
@@ -76,7 +71,7 @@ interface UserProfile {
 }
 
 export default function AdminUsers() {
-  const { isAdmin, user: currentUser } = useAuth();
+  const { isAdmin, isSuperAdmin, user: currentUser } = useAuth();
   const { toast } = useToast();
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [loading, setLoading] = useState(true);
@@ -171,8 +166,10 @@ export default function AdminUsers() {
       return {
         title: `Change role to ${roleLabels[pending.role]}?`,
         description:
-          pending.role === 'admin'
-            ? `${who} will get full access to the admin panel, including users, bookings and all properties.`
+          pending.role === 'super_admin'
+            ? `${who} will get full access to the admin panel and will be able to create and remove other Admins and Super Admins.`
+            : pending.role === 'admin'
+            ? `${who} will get booking notifications and can approve bookings, with access to all properties, reports and users. They cannot create or change other Admins.`
             : `${who} will have ${roleLabels[pending.role]} access from their next visit.`,
         confirm: 'Change role',
       };
@@ -200,6 +197,13 @@ export default function AdminUsers() {
 
   const getRoleBadge = (role: string) => {
     switch (role) {
+      case 'super_admin':
+        return (
+          <Badge className="bg-amber-500/10 text-amber-700">
+            <ShieldCheck className="w-3 h-3 mr-1" />
+            Super Admin
+          </Badge>
+        );
       case 'admin':
         return (
           <Badge className="bg-purple-500/10 text-purple-600">
@@ -211,7 +215,7 @@ export default function AdminUsers() {
         return (
           <Badge className="bg-primary/10 text-primary">
             <Hotel className="w-3 h-3 mr-1" />
-            Property Owner
+            Property Manager
           </Badge>
         );
       default:
@@ -282,7 +286,7 @@ export default function AdminUsers() {
               </div>
               <div>
                 <div className="text-2xl font-serif font-semibold text-foreground">
-                  {users.filter(u => u.role === 'admin').length}
+                  {users.filter(u => isAdminRole(u.role)).length}
                 </div>
                 <p className="text-sm text-muted-foreground">Admins</p>
               </div>
@@ -299,7 +303,7 @@ export default function AdminUsers() {
                 <div className="text-2xl font-serif font-semibold text-foreground">
                   {users.filter(u => u.role === 'property_owner').length}
                 </div>
-                <p className="text-sm text-muted-foreground">Property Owners</p>
+                <p className="text-sm text-muted-foreground">Property Managers</p>
               </div>
             </div>
           </CardContent>
@@ -366,7 +370,8 @@ export default function AdminUsers() {
               ) : (
                 filteredUsers.map((user) => {
                   const isSelf = user.id === currentUser?.id;
-                  const deleteBlock = userActionBlockReason({ action: 'delete', isSelf, ownedProperties: user.ownedProperties });
+                  const locked = isSelf || (!isSuperAdmin && isAdminRole(user.role));
+                  const deleteBlock = userActionBlockReason({ action: 'delete', isSelf, ownedProperties: user.ownedProperties, callerIsSuperAdmin: isSuperAdmin, targetRole: user.role });
                   return (
                   <TableRow key={user.id} className={user.is_active ? undefined : 'opacity-60'}>
                     <TableCell>
@@ -387,7 +392,7 @@ export default function AdminUsers() {
                       {user.email}
                     </TableCell>
                     <TableCell>
-                      {isSelf ? (
+                      {locked ? (
                         getRoleBadge(user.role || 'guest')
                       ) : (
                         <Select
@@ -399,8 +404,9 @@ export default function AdminUsers() {
                           </SelectTrigger>
                           <SelectContent>
                             <SelectItem value="guest">Guest</SelectItem>
-                            <SelectItem value="property_owner">Property Owner</SelectItem>
-                            <SelectItem value="admin">Admin</SelectItem>
+                            <SelectItem value="property_owner">Property Manager</SelectItem>
+                            {isSuperAdmin && <SelectItem value="admin">Admin</SelectItem>}
+                            {isSuperAdmin && <SelectItem value="super_admin">Super Admin</SelectItem>}
                           </SelectContent>
                         </Select>
                       )}
@@ -416,7 +422,7 @@ export default function AdminUsers() {
                       {new Date(user.created_at).toLocaleDateString()}
                     </TableCell>
                     <TableCell className="text-right">
-                      {!isSelf && (
+                      {!locked && (
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <Button variant="ghost" size="icon" aria-label={`Actions for ${user.email}`}>

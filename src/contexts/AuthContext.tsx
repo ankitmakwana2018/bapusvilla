@@ -9,6 +9,7 @@ interface AuthContextType {
   loading: boolean;
   userRole: AppRole | null;
   isAdmin: boolean;
+  isSuperAdmin: boolean;
   isPropertyOwner: boolean;
   signUp: (email: string, password: string, fullName: string) => Promise<{ error: Error | null }>;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
@@ -126,7 +127,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUserRole(null);
   };
 
-  const isAdmin = userRole === 'admin';
+  const isSuperAdmin = userRole === 'super_admin';
+  const isAdmin = userRole === 'admin' || isSuperAdmin;
   const isPropertyOwner = userRole === 'property_owner' || isAdmin;
 
   return (
@@ -136,6 +138,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       loading, 
       userRole,
       isAdmin,
+      isSuperAdmin,
       isPropertyOwner,
       signUp, 
       signIn, 
@@ -167,6 +170,7 @@ export const useAuthOptional = (): AuthContextType => {
     loading: true,
     userRole: null,
     isAdmin: false,
+    isSuperAdmin: false,
     isPropertyOwner: false,
     signUp: async () => ({ error: new Error('AuthProvider is missing') }),
     signIn: async () => ({ error: new Error('AuthProvider is missing') }),

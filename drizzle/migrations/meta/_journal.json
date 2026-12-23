@@ -120,6 +120,20 @@
       "when": 1798005708400,
       "tag": "0016_fix_booking_request_notifications",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798007020824,
+      "tag": "0017_add_super_admin_role",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798007035850,
+      "tag": "0018_super_admin_role_rules",
+      "breakpoints": true
     }
   ]
 }
