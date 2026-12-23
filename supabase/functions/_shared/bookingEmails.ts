@@ -71,7 +71,10 @@ function templateData(event: BookingEmailEvent, b: any, propertyName: string, ro
       ? (b.payment_status === 'paid' && b.refund_amount != null ? [{ label: 'Refund', value: `${money(b.refund_amount)} (${Number(b.refund_percentage ?? 0)}%)` }] : []) : []),
     ...(forAdmin ? [{ label: 'Guest', value: `${b.guest_name} · ${b.guest_email}${b.guest_phone ? ` · ${b.guest_phone}` : ''}` }] : []),
   ];
+  // A confirmed booking that is still unpaid needs the guest to pay, so its button says so.
+  const needsPayment = event === 'booking_confirmed' && !forAdmin && b.payment_status !== 'paid';
   return { guestName: b.guest_name, intro: c.intro, extra: c.extra, rows, forAdmin,
+    buttonText: needsPayment ? 'Pay Now' : 'View booking',
     bookingUrl: `${SITE_URL}/${forAdmin ? 'admin/bookings' : 'my-bookings'}` };
 }
 

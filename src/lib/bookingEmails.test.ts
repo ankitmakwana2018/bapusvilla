@@ -20,8 +20,9 @@ const booking = {
   refund_status: 'processed', razorpay_payment_id: 'payment-id', razorpay_refund_id: 'refund-id', cancelled_at: 'cancel-time', updated_at: 'request-time',
 };
 
-function fakeAdmin() {
+function fakeAdmin(overrides: Record<string, any> = {}) {
   const logs = new Map<string, { status: string; error?: string | null }>();
+  const current = { ...booking, ...overrides };
   return {
     logs,
     from(table: string) {
@@ -31,7 +32,7 @@ function fakeAdmin() {
         update(value: any) { action = 'update'; payload = value; return query; },
         select() { return query; }, eq(name: string, value: any) { filters[name] = value; return query; },
         in() { return query; },
-        async maybeSingle() { return { data: table === 'bookings' ? booking : { name: table === 'properties' ? 'Villa' : 'Suite' } }; },
+        async maybeSingle() { return { data: table === 'bookings' ? current : { name: table === 'properties' ? 'Villa' : 'Suite' } }; },
         then(resolve: any, reject: any) {
           let result: any = { data: [], error: null };
           if (table === 'booking_email_log') {
@@ -100,6 +101,14 @@ describe('Lovable booking email integration', () => {
     const rows = send.mock.calls[0][2].templateData.rows;
     expect(rows.find((row: any) => row.label === 'Refund').value).toBe('₹10,000 (100%)');
     expect(rows.some((row: any) => row.label === 'Guest')).toBe(false);
+  });
+  it('shows a Pay Now button in the guest confirmation email while payment is pending', async () => {
+    await sendBookingEmail(fakeAdmin({ payment_status: 'pending' }), booking.id, 'booking_confirmed');
+    expect(send.mock.calls[0][2].templateData.buttonText).toBe('Pay Now');
+  });
+  it('keeps the View booking button in the confirmation email once the booking is paid', async () => {
+    await sendBookingEmail(fakeAdmin(), booking.id, 'booking_confirmed');
+    expect(send.mock.calls[0][2].templateData.buttonText).toBe('View booking');
   });
   it('allows retry of a failed admin copy with stable per-recipient keys', async () => {
     const admin = fakeAdmin();

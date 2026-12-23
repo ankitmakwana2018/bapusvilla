@@ -10,6 +10,7 @@ export interface BookingNoticeProps {
   extra?: string
   rows?: Array<{ label: string; value: string }>
   bookingUrl?: string
+  buttonText?: string
   forAdmin?: boolean
 }
 
@@ -23,7 +24,7 @@ const subjects: Record<NoticeEvent, string> = {
   refund_processed: 'Your refund is on its way',
 }
 
-export const BookingNotice = ({ guestName, title = 'Booking update', intro = 'There is an update to your BapusVilla booking.', extra, rows = [], bookingUrl = 'https://bapusvilla.lovable.app/my-bookings', forAdmin = false }: BookingNoticeProps) => (
+export const BookingNotice = ({ guestName, title = 'Booking update', intro = 'There is an update to your BapusVilla booking.', extra, rows = [], bookingUrl = 'https://bapusvilla.lovable.app/my-bookings', buttonText = 'View booking', forAdmin = false }: BookingNoticeProps) => (
   <Html lang="en" dir="ltr">
     <Head />
     <Preview>{title} — BapusVilla</Preview>
@@ -39,7 +40,7 @@ export const BookingNotice = ({ guestName, title = 'Booking update', intro = 'Th
         </Section>
         {extra && <Text style={{ lineHeight: '26px' }}>{extra}</Text>}
         <Section style={{ margin: '24px 0' }}>
-          <Button href={bookingUrl} style={{ backgroundColor: '#d77742', color: '#ffffff', borderRadius: '8px', padding: '12px 24px', textDecoration: 'none' }}>View booking</Button>
+          <Button href={bookingUrl} style={{ backgroundColor: '#d77742', color: '#ffffff', borderRadius: '8px', padding: '12px 24px', textDecoration: 'none' }}>{buttonText}</Button>
         </Section>
         <Text style={{ fontSize: '13px', color: '#66786e' }}>Thank you for choosing BapusVilla. This is an automated booking update.</Text>
       </Container>
