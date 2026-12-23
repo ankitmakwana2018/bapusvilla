@@ -10,7 +10,8 @@ import { RoomCard } from '@/components/property-detail/RoomCard';
 import { BookingWidget } from '@/components/property-detail/BookingWidget';
 import { ChevronLeft, Share2, Heart } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { getPropertyBySlug, type Property, type Room } from '@/data/properties';
+import { type Property, type Room } from '@/data/properties';
+import { isPublicPropertyId } from '@/lib/publicPropertyId';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -26,7 +27,11 @@ const PropertyDetail = () => {
 
   useEffect(() => {
     const fetchProperty = async () => {
-      if (!slug) {
+      setLoading(true);
+      setProperty(null);
+      setSelectedRoom(null);
+      setPriceRules([]);
+      if (!isPublicPropertyId(slug)) {
         setLoading(false);
         return;
       }
@@ -51,6 +56,8 @@ const PropertyDetail = () => {
             property_amenities(amenities(name))
           `)
           .eq('id', slug)
+          .eq('is_published', true)
+          .eq('status', 'approved')
           .single();
 
         if (!error && data) {
@@ -98,21 +105,10 @@ const PropertyDetail = () => {
             images: images.length > 0 ? images : ['/placeholder.svg'],
             rating: data.rating || 4.5,
             reviewCount: data.review_count || 0,
-            priceFrom: rooms[0]?.price || 5000,
+            priceFrom: rooms[0]?.price || 0,
             amenities: amenities.length > 0 ? amenities : ['Free WiFi', 'Parking', 'AC'],
             highlights: ['Great Location', 'Excellent Service'],
-            rooms: rooms.length > 0 ? rooms : [{
-              id: 'default',
-              name: 'Standard Room',
-              description: 'Comfortable room with all amenities',
-              image: '/placeholder.svg',
-              price: 5000,
-              maxGuests: 2,
-              beds: 1,
-              baths: 1,
-              size: 400,
-              amenities: ['Free WiFi', 'AC'],
-            }],
+            rooms,
             featured: false,
             verified: true,
           };
@@ -121,15 +117,11 @@ const PropertyDetail = () => {
 
           setPriceRules((rules || []).map(rule => ({ room_type_id: rule.room_type_id, start_date: rule.start_date, end_date: rule.end_date, price: Number(rule.price) })));
         } else {
-          // Fallback to static data by slug
-          const staticProperty = getPropertyBySlug(slug);
-          setProperty(staticProperty || null);
+          setProperty(null);
         }
       } catch (error) {
         console.error('Error fetching property:', error);
-        // Fallback to static data
-        const staticProperty = getPropertyBySlug(slug);
-        setProperty(staticProperty || null);
+        setProperty(null);
       } finally {
         setLoading(false);
       }
@@ -263,6 +255,7 @@ const PropertyDetail = () => {
               {/* Room Types */}
               <div className="space-y-6">
                 <h3 className="heading-card text-foreground">Available Rooms</h3>
+                {property.rooms.length === 0 && <p className="text-muted-foreground">No rooms available for booking right now.</p>}
                 <div className="space-y-4">
                   {property.rooms.map((room) => (
                     <RoomCard 
@@ -277,7 +270,7 @@ const PropertyDetail = () => {
 
             {/* Right Column - Booking Widget */}
             <div id="booking-widget">
-              <BookingWidget property={property} selectedRoom={selectedRoom} priceRules={priceRules} />
+              {property.rooms.length > 0 && <BookingWidget property={property} selectedRoom={selectedRoom} priceRules={priceRules} />}
             </div>
           </div>
         </section>

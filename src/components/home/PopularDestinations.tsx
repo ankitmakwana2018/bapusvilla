@@ -36,7 +36,7 @@ export const PopularDestinations = () => {
                   {dest.name}
                 </h3>
                 <span className="text-sm text-primary-foreground/70">
-                  {dest.propertyCount} properties
+                  Explore stays
                 </span>
               </div>
             </Link>

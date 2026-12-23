@@ -4,7 +4,7 @@ import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { Button } from '@/components/ui/button';
 import { Star, MapPin, Heart, SlidersHorizontal } from 'lucide-react';
-import { propertyTypes, properties as staticProperties, searchProperties as searchStaticProperties } from '@/data/properties';
+import { propertyTypes } from '@/data/properties';
 import { supabase } from '@/integrations/supabase/client';
 
 interface DbProperty {
@@ -30,6 +30,7 @@ const Properties = () => {
   const [showFilters, setShowFilters] = useState(false);
   const [dbProperties, setDbProperties] = useState<DbProperty[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
     const fetchProperties = async () => {
@@ -47,6 +48,7 @@ const Properties = () => {
             review_count
           `)
           .eq('is_published', true)
+          .eq('status', 'approved')
           .order('created_at', { ascending: false });
 
         if (error) throw error;
@@ -57,6 +59,7 @@ const Properties = () => {
         setDbProperties((data || []).map(p => ({ ...p, price_from: priceFrom.get(p.id) ?? 0 })));
       } catch (error) {
         console.error('Error fetching properties:', error);
+        setLoadError(true);
       } finally {
         setLoading(false);
       }
@@ -65,7 +68,7 @@ const Properties = () => {
     fetchProperties();
   }, []);
 
-  // Combine database properties with static properties for display
+  // Only published real properties belong in the guest catalog.
   const combinedProperties = [
     ...dbProperties.map(p => ({
       id: p.id,
@@ -77,17 +80,6 @@ const Properties = () => {
       rating: p.rating || 0,
       reviewCount: p.review_count || 0,
       priceFrom: p.price_from
-    })),
-    ...staticProperties.map(p => ({
-      id: p.id,
-      slug: p.slug,
-      name: p.name,
-      type: p.type,
-      location: p.location,
-      image: p.image,
-      rating: p.rating,
-      reviewCount: p.reviewCount,
-      priceFrom: p.priceFrom
     }))
   ];
 
@@ -195,6 +187,10 @@ const Properties = () => {
                   </div>
                 ))}
               </div>
+            ) : loadError ? (
+              <p role="alert" className="text-center text-muted-foreground">Unable to load properties. Please refresh to try again.</p>
+            ) : filteredProperties.length === 0 ? (
+              <p className="text-center text-muted-foreground">No properties available matching your search.</p>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                 {filteredProperties.map((property, index) => (

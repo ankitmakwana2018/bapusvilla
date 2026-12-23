@@ -1,3 +1,7 @@
+# Public property catalog
+- [x] Remove sample listing cards and sample detail/room fallbacks from public pages.
+- [x] Verify real property navigation, sample links, and empty/error catalogs on mobile.
+
 # Property review notifications
 - [x] Notify active admins when an approved or published property returns to Pending Review.
 - [x] Verify unread counts, property navigation, saved read state, recipient isolation and duplicate prevention; temporary fixtures removed.

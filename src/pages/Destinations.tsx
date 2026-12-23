@@ -1,26 +1,11 @@
 import { Link } from 'react-router-dom';
-import { MapPin, Building2, Star, ArrowRight } from 'lucide-react';
+import { MapPin, ArrowRight } from 'lucide-react';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { Button } from '@/components/ui/button';
-import { popularDestinations, properties } from '@/data/properties';
+import { popularDestinations } from '@/data/properties';
 
 const Destinations = () => {
-  // Get property count per destination from actual data
-  const getDestinationStats = (destinationName: string) => {
-    const destinationProperties = properties.filter(
-      p => p.city.toLowerCase() === destinationName.toLowerCase() || 
-           p.state.toLowerCase() === destinationName.toLowerCase()
-    );
-    const avgRating = destinationProperties.length > 0
-      ? destinationProperties.reduce((sum, p) => sum + p.rating, 0) / destinationProperties.length
-      : 4.5;
-    return {
-      propertyCount: destinationProperties.length || Math.floor(Math.random() * 150 + 50),
-      avgRating: avgRating.toFixed(1)
-    };
-  };
-
   return (
     <div className="min-h-screen bg-background">
       <Header />
@@ -46,7 +31,6 @@ const Destinations = () => {
         <div className="container mx-auto px-4">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {popularDestinations.map((destination, index) => {
-              const stats = getDestinationStats(destination.name);
               return (
                 <Link
                   key={destination.name}
@@ -76,17 +60,6 @@ const Destinations = () => {
                         {destination.name}
                       </h3>
                       
-                      <div className="flex items-center gap-4 text-white/90 mb-4">
-                        <div className="flex items-center gap-1">
-                          <Building2 className="w-4 h-4" />
-                          <span className="text-sm">{destination.propertyCount} properties</span>
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
-                          <span className="text-sm">{stats.avgRating} avg</span>
-                        </div>
-                      </div>
-
                       <div className="flex items-center gap-2 text-primary-foreground opacity-0 group-hover:opacity-100 transition-opacity duration-300">
                         <span className="text-sm font-medium">Explore properties</span>
                         <ArrowRight className="w-4 h-4" />

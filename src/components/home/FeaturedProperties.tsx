@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, Star, MapPin, Heart } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { getFeaturedProperties } from '@/data/properties';
 import { supabase } from '@/integrations/supabase/client';
 import { useEffect, useState } from 'react';
 
@@ -21,6 +20,7 @@ interface Property {
 export const FeaturedProperties = () => {
   const [properties, setProperties] = useState<Property[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
     const fetchProperties = async () => {
@@ -39,11 +39,13 @@ export const FeaturedProperties = () => {
             is_featured
           `)
           .eq('is_published', true)
+          .eq('status', 'approved')
           .order('is_featured', { ascending: false })
           .limit(4);
 
         if (error) throw error;
-        const { data: prices } = await supabase.rpc('listed_property_prices');
+        const { data: prices, error: priceError } = await supabase.rpc('listed_property_prices');
+        if (priceError) throw priceError;
         const priceFrom = new Map((prices || []).map(p => [p.property_id, Number(p.price_from)]));
 
         if (data && data.length > 0) {
@@ -61,12 +63,12 @@ export const FeaturedProperties = () => {
           }));
           setProperties(mappedProperties);
         } else {
-          // Fallback to static data
-          setProperties(getFeaturedProperties());
+          setProperties([]);
         }
       } catch (error) {
         console.error('Error fetching properties:', error);
-        setProperties(getFeaturedProperties());
+        setLoadError(true);
+        setProperties([]);
       } finally {
         setLoading(false);
       }
@@ -74,8 +76,6 @@ export const FeaturedProperties = () => {
 
     fetchProperties();
   }, []);
-
-  const displayProperties = properties.length > 0 ? properties : getFeaturedProperties();
 
   return (
     <section className="py-24 bg-background">
@@ -98,7 +98,7 @@ export const FeaturedProperties = () => {
 
         {/* Properties Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {displayProperties.map((property, index) => (
+          {properties.map((property, index) => (
             <Link
               key={property.id}
               to={`/property/${property.slug}`}
@@ -167,6 +167,9 @@ export const FeaturedProperties = () => {
             </Link>
           ))}
         </div>
+        {loading && <p className="text-center text-muted-foreground">Loading featured properties...</p>}
+        {!loading && loadError && <p role="alert" className="text-center text-muted-foreground">Unable to load featured properties. Please refresh to try again.</p>}
+        {!loading && !loadError && properties.length === 0 && <p className="text-center text-muted-foreground">No featured properties available right now.</p>}
       </div>
     </section>
   );
