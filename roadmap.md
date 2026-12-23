@@ -1,3 +1,7 @@
+# Property review notifications
+- [x] Notify active admins when an approved or published property returns to Pending Review.
+- [x] Verify unread counts, property navigation, saved read state, recipient isolation and duplicate prevention; temporary fixtures removed.
+
 # Admin user management
 - [x] Add role change, activate/deactivate, and delete controls to the Users page (admin-only, enforced in the backend).
 - [x] Verify each action in the signed-in admin screen (temporary test user, since removed).

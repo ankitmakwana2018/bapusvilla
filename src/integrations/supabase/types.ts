@@ -513,6 +513,46 @@ export type Database = {
           },
         ]
       }
+      property_review_notifications: {
+        Row: {
+          created_at: string
+          id: string
+          property_id: string
+          read_at: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          property_id: string
+          read_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          property_id?: string
+          read_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "property_review_notifications_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "property_review_notifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       room_pricing: {
         Row: {
           created_at: string
@@ -779,6 +819,22 @@ export type Database = {
           subtotal_amount: number
           tax_amount: number
           total_amount: number
+        }[]
+      }
+      my_dashboard_notifications: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          booking_id: string
+          check_in: string
+          check_out: string
+          created_at: string
+          guest_name: string
+          id: string
+          property_id: string
+          property_name: string
+          read_at: string
+          status: string
+          type: string
         }[]
       }
       my_notifications: {

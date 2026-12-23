@@ -8,51 +8,45 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { cn } from '@/lib/utils';
-
-interface NotificationRow {
-  id: string;
-  read_at: string | null;
-  created_at: string;
-  booking_id: string;
-  guest_name: string;
-  check_in: string;
-  check_out: string;
-  status: string;
-  property_name: string;
-}
+import { DashboardNotification, isPropertyReviewNotification, notificationDestination, notificationTable } from '@/lib/dashboardNotifications';
 
 const day = (value: string) => format(new Date(`${value}T00:00:00`), 'MMM d, yyyy');
 
-/** Bell for owners and admins: new booking requests with an unread count. */
+/** Booking alerts for owners/admins, plus property-review alerts for admins. */
 export function NotificationBell() {
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const key = ['notifications', user?.id];
+  const key = ['notifications', user?.id, isAdmin];
 
   const { data } = useQuery({
     queryKey: key,
     enabled: !!user,
     refetchInterval: 60_000,
     queryFn: async () => {
-      const [list, unread] = await Promise.all([
-        // Booking details come from a function that shows each person only their own alerts.
-        supabase.rpc('my_notifications')
+      const [list, unread, reviewUnread] = await Promise.all([
+        // Details come from a function that shows each person only their own alerts.
+        supabase.rpc('my_dashboard_notifications')
           .order('created_at', { ascending: false }).order('id', { ascending: false }).limit(20),
         supabase.from('notifications').select('id', { count: 'exact', head: true }).eq('user_id', user!.id).is('read_at', null),
+        isAdmin ? supabase.from('property_review_notifications').select('id', { count: 'exact', head: true }).eq('user_id', user!.id).is('read_at', null) : Promise.resolve({ count: 0, error: null }),
       ]);
       if (list.error) throw list.error;
       if (unread.error) throw unread.error;
-      return { items: (list.data ?? []) as unknown as NotificationRow[], unread: unread.count ?? 0 };
+      if (reviewUnread.error) throw reviewUnread.error;
+      return { items: (list.data ?? []) as DashboardNotification[], unread: (unread.count ?? 0) + (reviewUnread.count ?? 0) };
     },
   });
 
   const markRead = useMutation({
-    mutationFn: async (id?: string) => {
-      let query = supabase.from('notifications').update({ read_at: new Date().toISOString() }).eq('user_id', user!.id).is('read_at', null);
-      if (id) query = query.eq('id', id);
-      const { error } = await query;
-      if (error) throw error;
+    mutationFn: async (item?: DashboardNotification) => {
+      const tables = item ? [notificationTable(item)] : isAdmin ? ['notifications', 'property_review_notifications'] as const : ['notifications'] as const;
+      const results = await Promise.all(tables.map(table => {
+        let query = supabase.from(table).update({ read_at: new Date().toISOString() }).eq('user_id', user!.id).is('read_at', null);
+        if (item) query = query.eq('id', item.id);
+        return query;
+      }));
+      for (const result of results) if (result.error) throw result.error;
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: key }),
   });
@@ -81,21 +75,21 @@ export function NotificationBell() {
         </div>
         <div className="max-h-96 overflow-y-auto">
           {items.length === 0 ? (
-            <p className="px-4 py-8 text-sm text-center text-muted-foreground">No notifications yet. New booking requests will appear here.</p>
+            <p className="px-4 py-8 text-sm text-center text-muted-foreground">No notifications yet. {isAdmin ? 'Booking requests and properties returning to review' : 'New booking requests'} will appear here.</p>
           ) : items.map(item => (
             <button
               key={item.id}
               type="button"
               className={cn('w-full text-left px-4 py-3 border-b last:border-b-0 hover:bg-muted/60 transition-colors', !item.read_at && 'bg-secondary/40')}
-              onClick={() => { if (!item.read_at) markRead.mutate(item.id); navigate('/admin/bookings'); }}
+              onClick={() => { if (!item.read_at) markRead.mutate(item); navigate(notificationDestination(item)); }}
             >
               <div className="flex items-center justify-between gap-2">
-                <p className="text-sm font-medium">New booking request</p>
-                <Badge variant={item.status === 'cancelled' ? 'destructive' : item.status === 'pending' ? 'secondary' : 'default'}>{item.status}</Badge>
+                <p className="text-sm font-medium">{isPropertyReviewNotification(item) ? 'Property returned to Pending Review' : 'New booking request'}</p>
+                <Badge variant={item.status === 'cancelled' ? 'destructive' : item.status === 'pending' ? 'secondary' : 'default'}>{isPropertyReviewNotification(item) && item.status === 'pending' ? 'Pending Review' : item.status}</Badge>
               </div>
-              <p className="text-sm mt-1">{item.property_name} · {item.guest_name}</p>
+              <p className="text-sm mt-1">{item.property_name}{!isPropertyReviewNotification(item) && ` · ${item.guest_name}`}</p>
               <p className="text-xs text-muted-foreground mt-1">
-                #{item.booking_id.slice(0, 8).toUpperCase()} · {day(item.check_in)} to {day(item.check_out)}
+                {isPropertyReviewNotification(item) ? 'Review the property before approving it again.' : `#${item.booking_id.slice(0, 8).toUpperCase()} · ${day(item.check_in)} to ${day(item.check_out)}`}
               </p>
               <p className="text-xs text-muted-foreground">{format(new Date(item.created_at), 'MMM d, h:mm a')}</p>
             </button>

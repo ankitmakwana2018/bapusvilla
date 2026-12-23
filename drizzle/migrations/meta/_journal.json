@@ -169,6 +169,13 @@
       "when": 1798008740607,
       "tag": "0023_owner_price_review_covers_unpublished_approved",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798011319893,
+      "tag": "0024_admin_property_review_notifications",
+      "breakpoints": true
     }
   ]
 }
