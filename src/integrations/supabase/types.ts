@@ -883,6 +883,7 @@ export type Database = {
           property_name: string
           read_at: string
           status: string
+          type: string
         }[]
       }
       owner_bookings: {

@@ -8,7 +8,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { cn } from '@/lib/utils';
-import { DashboardNotification, isPropertyReviewNotification, notificationDestination, notificationTable } from '@/lib/dashboardNotifications';
+import { DashboardNotification, STAFF_BOOKING_NOTIFICATION, isPropertyReviewNotification, notificationDestination, notificationTable, notificationTitle } from '@/lib/dashboardNotifications';
 
 const day = (value: string) => format(new Date(`${value}T00:00:00`), 'MMM d, yyyy');
 
@@ -28,7 +28,8 @@ export function NotificationBell() {
         // Details come from a function that shows each person only their own alerts.
         supabase.rpc('my_dashboard_notifications')
           .order('created_at', { ascending: false }).order('id', { ascending: false }).limit(20),
-        supabase.from('notifications').select('id', { count: 'exact', head: true }).eq('user_id', user!.id).is('read_at', null),
+        // Guest alerts about the person's own stays live in the site header bell, not here.
+        supabase.from('notifications').select('id', { count: 'exact', head: true }).eq('user_id', user!.id).eq('type', STAFF_BOOKING_NOTIFICATION).is('read_at', null),
         isAdmin ? supabase.from('property_review_notifications').select('id', { count: 'exact', head: true }).eq('user_id', user!.id).is('read_at', null) : Promise.resolve({ count: 0, error: null }),
       ]);
       if (list.error) throw list.error;
@@ -44,6 +45,7 @@ export function NotificationBell() {
       const results = await Promise.all(tables.map(table => {
         let query = supabase.from(table).update({ read_at: new Date().toISOString() }).eq('user_id', user!.id).is('read_at', null);
         if (item) query = query.eq('id', item.id);
+        else if (table === 'notifications') query = query.eq('type', STAFF_BOOKING_NOTIFICATION);
         return query;
       }));
       for (const result of results) if (result.error) throw result.error;
@@ -84,7 +86,7 @@ export function NotificationBell() {
               onClick={() => { if (!item.read_at) markRead.mutate(item); navigate(notificationDestination(item)); }}
             >
               <div className="flex items-center justify-between gap-2">
-                <p className="text-sm font-medium">{isPropertyReviewNotification(item) ? 'Property returned to Pending Review' : 'New booking request'}</p>
+                <p className="text-sm font-medium">{notificationTitle(item)}</p>
                 <Badge variant={item.status === 'cancelled' ? 'destructive' : item.status === 'pending' ? 'secondary' : 'default'}>{isPropertyReviewNotification(item) && item.status === 'pending' ? 'Pending Review' : item.status}</Badge>
               </div>
               <p className="text-sm mt-1">{item.property_name}{!isPropertyReviewNotification(item) && ` · ${item.guest_name}`}</p>

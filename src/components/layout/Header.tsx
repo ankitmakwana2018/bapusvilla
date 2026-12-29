@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils';
 import { useAuthOptional } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 import logo from '@/assets/logo.png';
+import { GuestNotificationBell } from './GuestNotificationBell';
 
 const navItems = [
   { label: 'Properties', href: '/properties' },
@@ -101,6 +102,15 @@ export const Header = () => {
             <Heart className="w-5 h-5" />
           </Button>
           
+          {isLoggedIn && (
+            <GuestNotificationBell
+              className={cn(
+                'rounded-full',
+                isScrolled ? 'text-foreground hover:bg-muted' : 'text-primary-foreground hover:bg-primary-foreground/10'
+              )}
+            />
+          )}
+
           {isLoggedIn && !showDashboard && (
             <Button
               variant="ghost"
@@ -197,17 +207,22 @@ export const Header = () => {
           )}
         </div>
 
+        <div className="flex lg:hidden items-center gap-2">
+        {isLoggedIn && (
+          <GuestNotificationBell className="h-11 w-11 rounded-lg text-foreground bg-background/90 hover:bg-muted" />
+        )}
         {/* Mobile Menu Button */}
         <button
           onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
           className={cn(
             // Always dark on a light chip, so the menu stays visible on light pages and over photos.
-            'lg:hidden h-11 w-11 shrink-0 rounded-lg transition-colors text-foreground bg-background/90 hover:bg-muted inline-flex items-center justify-center'
+            'h-11 w-11 shrink-0 rounded-lg transition-colors text-foreground bg-background/90 hover:bg-muted inline-flex items-center justify-center'
           )}
           aria-label={isMobileMenuOpen ? 'Close menu' : 'Open menu'}
         >
           {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
         </button>
+        </div>
       </div>
 
       {/* Mobile Menu */}
